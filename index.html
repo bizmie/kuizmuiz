@@ -58,7 +58,7 @@
 
                 <!-- Penukar Peranan & Ikon Muzik Latar + Tetapan -->
                 <div class="flex flex-wrap items-center gap-2 self-start md:self-center">
-                    <!-- Butang Hidup/Mati Muzik Latar untuk semua skrin -->
+                    <!-- Butang Hidup/Mati Muzik Latar (Hanya dipaparkan pada skrin Penjawab Soalan / Peserta) -->
                     <button id="btn-toggle-bgm" onclick="toggleLocalAudio()" title="Hidupkan / Matikan Muzik Latar" class="p-2.5 rounded-2xl bg-blue-800/80 hover:bg-blue-700 text-white shadow transition flex items-center gap-1.5 border border-blue-400/30">
                         <span id="bgm-icon" class="text-base sm:text-lg">🔇</span>
                         <span id="bgm-btn-label" class="text-xs font-bold hidden sm:inline">Muzik: Mati</span>
@@ -573,6 +573,8 @@
         let userRole = 'viewer';
         let isHostAuthenticated = false;
         let localAudioEnabled = false;
+        let isPreviewingBgm = false;
+        let lastBgmPlayingState = null;
         let lastSoundTimestamp = 0;
         let timerInterval = null;
         let timeUpAlerted = false;
@@ -711,17 +713,26 @@
             const hostBtn = document.getElementById('role-host-btn');
             const viewerBtn = document.getElementById('role-viewer-btn');
             const settingsBtn = document.getElementById('btn-open-settings');
+            const bgmBtn = document.getElementById('btn-toggle-bgm');
             const roleHint = document.getElementById('role-hint');
 
             if (role === 'host') {
                 hostBtn.className = "px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition bg-white text-blue-700 shadow";
                 viewerBtn.className = "px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition text-blue-100 hover:text-white";
                 settingsBtn.classList.remove('hidden');
+                // Matikan bunyi muzik latar pada pelayar Hos supaya tidak bertindih dengan skrin peserta
+                bgmBtn.classList.add('hidden');
+                localAudioEnabled = false;
+                updateAudioToggleButton();
+                syncBgmAudioPlayer();
                 roleHint.textContent = "Mod Hos Program / Admin: Kawal soalan, pemasa 30 saat, tajuk program & muzik latar secara masa nyata.";
             } else {
+                isPreviewingBgm = false;
                 viewerBtn.className = "px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition bg-white text-blue-700 shadow";
                 hostBtn.className = "px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition text-blue-100 hover:text-white";
                 settingsBtn.classList.add('hidden');
+                bgmBtn.classList.remove('hidden');
+                syncBgmAudioPlayer();
                 roleHint.textContent = "Mod Penjawab Soalan: Memaparkan soalan semasa secara langsung berserta pemasa mendatar 30 saat.";
             }
             renderUI();
@@ -806,17 +817,6 @@
         // ==========================================
         // LOGIK KAWALAN KUIZ HOS PROGRAM / ADMIN
         // ==========================================
-        // Menyeragamkan nilai jawapan Tahap 1 kepada boolean tulen (elak ralat perbandingan "false" string vs false boolean)
-        function normalizeBooleanAnswer(val) {
-            if (typeof val === 'boolean') return val;
-            if (typeof val === 'string') {
-                const cleaned = val.trim().toLowerCase();
-                if (cleaned === 'true' || cleaned === 'betul' || cleaned === 'ya' || cleaned === '1') return true;
-                if (cleaned === 'false' || cleaned === 'tidak' || cleaned === 'salah' || cleaned === '0') return false;
-            }
-            return Boolean(val);
-        }
-
         window.hostStartQuiz = function(mode) {
             const list = liveQuizBank[mode] || [];
             if (list.length === 0) {
@@ -839,20 +839,27 @@
             });
         };
 
+        // Penyeragaman nilai boolean supaya perbandingan sentiasa tepat (elak ralat teks vs boolean)
+        function normalizeBooleanAnswer(val) {
+            if (typeof val === 'boolean') return val;
+            if (typeof val === 'string') {
+                const clean = val.trim().toLowerCase();
+                return clean === 'true' || clean === 'betul' || clean === 'ya' || clean === '1';
+            }
+            return Boolean(val);
+        }
+
         window.hostAnswerT1 = function(userChoice) {
             if (currentState.status !== 'asking') return;
             const item = liveQuizBank.tahap1[currentState.questionIndex];
-            if (!item) return;
-
-            // Bandingkan jawapan yang dipilih peserta dengan jawapan sebenar soalan
-            const expectedAnswer = normalizeBooleanAnswer(item.answer);
-            const chosenAnswer = normalizeBooleanAnswer(userChoice);
-            const isCorrect = (chosenAnswer === expectedAnswer);
+            const participantChoice = normalizeBooleanAnswer(userChoice);
+            const actualAnswer = normalizeBooleanAnswer(item.answer);
+            const isCorrect = (participantChoice === actualAnswer);
             const newScore = isCorrect ? currentState.score + 1 : currentState.score;
 
-            const chosenLabel = chosenAnswer ? 'BETUL' : 'TIDAK';
-            const expectedLabel = expectedAnswer ? 'BETUL' : 'TIDAK';
-            const noteSuffix = item.note ? ` — ${item.note}` : '';
+            const choiceLabel = participantChoice ? 'BETUL' : 'TIDAK';
+            const actualLabel = actualAnswer ? 'BETUL' : 'TIDAK';
+            const noteText = item.note ? ` — ${item.note}` : '';
 
             syncStateToCloud({
                 score: newScore,
@@ -863,7 +870,7 @@
                 feedbackTitle: isCorrect
                     ? '🎉 JAWAPAN PESERTA TEPAT! (+1 Markah)'
                     : '❌ JAWAPAN PESERTA KURANG TEPAT! (0 Markah)',
-                feedbackDetail: `Pilihan peserta: ${chosenLabel} • Jawapan sebenar: ${expectedLabel}${noteSuffix}`
+                feedbackDetail: `Pilihan peserta: ${choiceLabel} • Jawapan sebenar: ${actualLabel}${noteText}`
             });
         };
 
@@ -952,16 +959,20 @@
         };
 
         // ==========================================
-        // LOGIK MUZIK LATAR (IKON SKRIN & TETAPAN)
+        // LOGIK MUZIK LATAR (SKRIN PESERTA SAHAJA)
         // ==========================================
         window.toggleLocalAudio = function() {
+            if (userRole === 'host') {
+                showToast("Muzik latar dimatikan pada pelayar Hos untuk mengelakkan bunyi bertindih.");
+                return;
+            }
             localAudioEnabled = !localAudioEnabled;
             updateAudioToggleButton();
             syncBgmAudioPlayer();
             if (localAudioEnabled) {
-                showToast("Muzik latar dihidupkan pada peranti ini.");
+                showToast("Muzik latar dihidupkan pada skrin peserta ini.");
             } else {
-                showToast("Muzik latar dimatikan pada peranti ini.");
+                showToast("Muzik latar dimatikan pada skrin peserta ini.");
             }
         };
 
@@ -988,15 +999,20 @@
                 showToast("Sila masukkan URL fail audio (MP3/OGG) terlebih dahulu.");
                 return;
             }
+            isPreviewingBgm = true;
             const player = document.getElementById('bgm-player');
             player.src = url;
             player.volume = 0.5;
             player.play()
-                .then(() => showToast("Memainkan preview lagu secara lokal..."))
-                .catch(() => showToast("Tidak dapat memainkan URL ini. Pastikan pautan terus ke fail audio."));
+                .then(() => showToast("Memainkan preview lagu secara lokal (Hos sahaja)..."))
+                .catch(() => {
+                    isPreviewingBgm = false;
+                    showToast("Tidak dapat memainkan URL ini. Pastikan pautan terus ke fail audio.");
+                });
         };
 
         window.stopBgmPreview = function() {
+            isPreviewingBgm = false;
             const player = document.getElementById('bgm-player');
             player.pause();
             player.currentTime = 0;
@@ -1014,11 +1030,13 @@
                     bgmPlaying: isPlaying
                 };
                 await setDoc(bankDocRef, updatedBank);
-                if (isPlaying) {
-                    localAudioEnabled = true;
+                // Pastikan pelayar Hos kekal senyap; muzik hanya dimainkan pada pelayar peserta
+                if (userRole === 'host') {
+                    localAudioEnabled = false;
                     updateAudioToggleButton();
+                    syncBgmAudioPlayer();
                 }
-                showToast(isPlaying ? "Muzik latar disimpan & diaktifkan untuk sesi!" : "Muzik latar dinyahaktifkan.");
+                showToast(isPlaying ? "Muzik latar disimpan & diaktifkan pada skrin peserta!" : "Muzik latar dinyahaktifkan.");
             } catch (err) {
                 console.error(err);
                 showToast("Gagal menyimpan tetapan muzik ke Firebase.");
@@ -1035,6 +1053,15 @@
                 badge.classList.add('hidden');
             }
 
+            // Pelayar Hos sentiasa senyap (kecuali semasa ujian Preview lagu di dalam Tetapan)
+            if (userRole === 'host') {
+                if (!isPreviewingBgm && !player.paused) {
+                    player.pause();
+                }
+                return;
+            }
+
+            // Pelayar Peserta (Penjawab Soalan): Mainkan muzik jika dihidupkan pada skrin peserta
             if (localAudioEnabled && liveQuizBank.bgmUrl) {
                 if (player.src !== liveQuizBank.bgmUrl) {
                     player.src = liveQuizBank.bgmUrl;
@@ -1065,6 +1092,12 @@
         };
 
         window.closeSettingsModal = function() {
+            if (isPreviewingBgm) {
+                isPreviewingBgm = false;
+                const player = document.getElementById('bgm-player');
+                player.pause();
+                player.currentTime = 0;
+            }
             document.getElementById('settings-modal').classList.add('hidden');
         };
 
@@ -1172,7 +1205,7 @@
                 card.className = "bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-2.5";
 
                 if (editorActiveMode === 'tahap1') {
-                    const isTrueAnswer = normalizeBooleanAnswer(item.answer);
+                    const isTrueAns = normalizeBooleanAnswer(item.answer);
                     card.innerHTML = `
                         <div class="flex items-center justify-between">
                             <span class="text-xs font-black text-blue-700 uppercase">Soalan #${idx + 1} (Tahap 1)</span>
@@ -1183,8 +1216,8 @@
                             <div>
                                 <label class="block text-[11px] font-bold text-slate-500 mb-1">Jawapan Tepat</label>
                                 <select onchange="updateDraftField(${idx}, 'answer', this.value)" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold bg-white">
-                                    <option value="true" ${isTrueAnswer === true ? 'selected' : ''}>✔ BETUL</option>
-                                    <option value="false" ${isTrueAnswer === false ? 'selected' : ''}>✖ TIDAK</option>
+                                    <option value="true" ${isTrueAns === true ? 'selected' : ''}>✔ BETUL</option>
+                                    <option value="false" ${isTrueAns === false ? 'selected' : ''}>✖ TIDAK</option>
                                 </select>
                             </div>
                             <div>
@@ -1220,13 +1253,13 @@
         window.saveQuestionsToCloud = async function() {
             if (!currentUser) return;
             try {
-                const sanitizedTahap1 = (draftQuizBank.tahap1 || []).map(item => ({
+                const normalizedT1 = draftQuizBank.tahap1.map(item => ({
                     ...item,
                     answer: normalizeBooleanAnswer(item.answer)
                 }));
                 const payload = {
                     ...liveQuizBank,
-                    tahap1: sanitizedTahap1,
+                    tahap1: normalizedT1,
                     tahap2: draftQuizBank.tahap2
                 };
                 await setDoc(bankDocRef, payload);
@@ -1262,8 +1295,7 @@
             // Kemas kini tajuk program & dokumen dari Firebase
             const progTitle = liveQuizBank.programTitle || 'Pop Kuiz';
             document.getElementById('main-program-title').textContent = `🏆 ${progTitle}`;
-            const standbyTitleEl = document.getElementById('standby-program-title');
-            if (standbyTitleEl) standbyTitleEl.textContent = progTitle;
+            document.getElementById('standby-program-title').textContent = progTitle;
             document.title = `${progTitle} (Masa Nyata)`;
 
             // Kemas kini bilangan soalan pada kad menu
@@ -1276,22 +1308,20 @@
             document.getElementById('view-quiz').classList.add('hidden');
             document.getElementById('view-result').classList.add('hidden');
 
-            // 1. SKRIN MENU UTAMA
+            // 1. SKRIN MENU UTAMA (RINGKAS UNTUK PENJAWAB, KATEGORI UNTUK HOS SAHAJA)
             if (currentState.screen === 'menu') {
                 document.getElementById('view-menu').classList.remove('hidden');
+                const viewerStandby = document.getElementById('viewer-standby-panel');
                 const hostMenuPanel = document.getElementById('host-menu-panel');
-                const viewerStandbyPanel = document.getElementById('viewer-standby-panel');
 
-                document.getElementById('btn-start-t1').disabled = !isHost;
-                document.getElementById('btn-start-t2').disabled = !isHost;
-
-                // Paparkan pilihan kategori hanya untuk Hos Program / Admin; skrin lalai kekal ringkas
                 if (isHost) {
+                    viewerStandby.classList.add('hidden');
                     hostMenuPanel.classList.remove('hidden');
-                    viewerStandbyPanel.classList.add('hidden');
+                    document.getElementById('btn-start-t1').disabled = false;
+                    document.getElementById('btn-start-t2').disabled = false;
                 } else {
                     hostMenuPanel.classList.add('hidden');
-                    viewerStandbyPanel.classList.remove('hidden');
+                    viewerStandby.classList.remove('hidden');
                 }
                 return;
             }
@@ -1335,19 +1365,17 @@
                         document.getElementById('host-t1-buttons').classList.remove('hidden');
                         document.getElementById('host-t2-controls').classList.add('hidden');
 
-                        // Papar Panduan Jawapan Sebenar pada Skrin Hos
-                        const expectedAns = normalizeBooleanAnswer(item.answer);
+                        const actualAns = normalizeBooleanAnswer(item.answer);
                         const guideAnsEl = document.getElementById('host-t1-guide-ans');
                         const guideNoteEl = document.getElementById('host-t1-guide-note');
-                        if (guideAnsEl) {
-                            guideAnsEl.textContent = expectedAns ? '✔ BETUL' : '✖ TIDAK';
-                            guideAnsEl.className = expectedAns
-                                ? 'text-base sm:text-lg font-black text-emerald-700'
-                                : 'text-base sm:text-lg font-black text-rose-700';
+                        if (actualAns) {
+                            guideAnsEl.textContent = "✔ BETUL";
+                            guideAnsEl.className = "text-base sm:text-lg font-black text-emerald-700";
+                        } else {
+                            guideAnsEl.textContent = "✖ TIDAK";
+                            guideAnsEl.className = "text-base sm:text-lg font-black text-rose-700";
                         }
-                        if (guideNoteEl) {
-                            guideNoteEl.textContent = item.note || 'Tiada nota penerangan tambahan.';
-                        }
+                        guideNoteEl.textContent = item.note || '';
 
                         const locked = currentState.status !== 'asking';
                         document.getElementById('btn-t1-true').disabled = locked;
@@ -1471,6 +1499,11 @@
                 // Pandangan pertama / lalai ialah Penjawab Soalan (viewer)
                 applyRoleUI('viewer');
                 lastSoundTimestamp = currentState.lastUpdated || Date.now();
+                lastBgmPlayingState = Boolean(liveQuizBank.bgmPlaying);
+                if (userRole === 'viewer' && liveQuizBank.bgmPlaying && liveQuizBank.bgmUrl) {
+                    localAudioEnabled = true;
+                    updateAudioToggleButton();
+                }
                 syncBgmAudioPlayer();
 
                 // Pendengar Masa Nyata untuk Sesi Kuiz
@@ -1496,6 +1529,12 @@
                 onSnapshot(bankDocRef, (bankSnap) => {
                     if (bankSnap.exists()) {
                         liveQuizBank = { ...defaultQuizBank, ...bankSnap.data() };
+                        const currentBgmPlaying = Boolean(liveQuizBank.bgmPlaying);
+                        if (userRole === 'viewer' && lastBgmPlayingState !== currentBgmPlaying) {
+                            localAudioEnabled = currentBgmPlaying;
+                            updateAudioToggleButton();
+                        }
+                        lastBgmPlayingState = currentBgmPlaying;
                         syncBgmAudioPlayer();
                         renderUI();
                     }
