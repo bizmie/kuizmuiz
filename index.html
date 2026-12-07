@@ -20,25 +20,9 @@
         .animate-glow {
             animation: pulseGlow 2s infinite ease-in-out;
         }
-        /* Animasi garis nipis pulse di bawah header semasa permainan berlangsung */
-        @keyframes liveLinePulse {
-            0%, 100% { opacity: 0.35; filter: brightness(0.95); }
-            50% { opacity: 1; filter: brightness(1.3); }
-        }
-        .animate-live-line {
-            animation: liveLinePulse 1.5s infinite ease-in-out;
-        }
         /* Animasi lancar untuk bar pemasa mendatar 30 saat */
         #timer-bar-fill {
             transition: width 0.25s linear, background-color 0.3s ease;
-        }
-        /* Animasi ikon pilihan Betul/Salah pada skrin penjawab */
-        @keyframes choicePulse {
-            0%, 100% { transform: scale(1); }
-            50% { transform: scale(1.04); }
-        }
-        .animate-choice {
-            animation: choicePulse 2s infinite ease-in-out;
         }
     </style>
 </head>
@@ -65,14 +49,21 @@
                             <span class="w-2.5 h-2.5 bg-emerald-400 rounded-full animate-ping"></span>
                             Live • Bilik: <span id="display-room-id" class="text-amber-300">kuiz-sekolah-utama</span>
                         </span>
+                        <span id="bgm-live-badge" class="hidden text-xs font-bold bg-amber-500 text-slate-950 px-2.5 py-1 rounded-full animate-pulse">
+                            🎵 Muzik Latar Aktif
+                        </span>
                     </div>
-                    <h1 id="main-program-title" class="text-2xl sm:text-3xl font-black tracking-tight mt-1.5">
-                        🏆 Pop Kuiz
-                    </h1>
+                    <h1 id="main-program-title" class="text-xl sm:text-3xl font-extrabold mt-2 tracking-tight">🏆 Pop Kuiz</h1>
                 </div>
 
-                <!-- Penukar Peranan, Ikon Muzik & Ikon Tetapan -->
+                <!-- Penukar Peranan & Ikon Muzik Latar + Tetapan -->
                 <div class="flex flex-wrap items-center gap-2 self-start md:self-center">
+                    <!-- Butang Hidup/Mati Muzik Latar untuk semua skrin -->
+                    <button id="btn-toggle-bgm" onclick="toggleLocalAudio()" title="Hidupkan / Matikan Muzik Latar" class="p-2.5 rounded-2xl bg-blue-800/80 hover:bg-blue-700 text-white shadow transition flex items-center gap-1.5 border border-blue-400/30">
+                        <span id="bgm-icon" class="text-base sm:text-lg">🔇</span>
+                        <span id="bgm-btn-label" class="text-xs font-bold hidden sm:inline">Muzik: Mati</span>
+                    </button>
+
                     <div class="flex items-center bg-blue-800/70 p-1 rounded-2xl">
                         <button id="role-viewer-btn" onclick="requestRoleSwitch('viewer')" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition bg-white text-blue-700 shadow">
                             🙋 Penjawab Soalan
@@ -81,11 +72,6 @@
                             🎛️ Hos Program / Admin
                         </button>
                     </div>
-
-                    <!-- Ikon Kecil Main/Henti Muzik Latar (Sebaris dengan Ikon Tetapan Admin) -->
-                    <button id="btn-toggle-bgm" onclick="handleToggleBgm()" title="Mainkan / Hentikan Lagu Latar" class="p-2.5 rounded-2xl bg-blue-800/80 hover:bg-blue-700 text-white font-bold shadow transition">
-                        🔊
-                    </button>
 
                     <!-- Ikon Tetapan (Hanya muncul apabila dalam mod Hos Program / Admin) -->
                     <button id="btn-open-settings" onclick="openSettingsModal()" title="Tetapan Hos, Muzik & Editor Soalan" class="hidden p-2.5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-900 font-bold shadow transition">
@@ -98,228 +84,205 @@
             </p>
         </header>
 
-        <!-- GARIS NIPIS ANIMASI PULSE DI BAWAH HEADER (MUNCUL APABILA PERMAINAN SEDANG BERLANGSUNG) -->
-        <div id="live-game-pulse-line" class="hidden h-1.5 w-full bg-gradient-to-r from-emerald-400 via-amber-300 to-cyan-400 animate-live-line"></div>
-
         <!-- KANDUNGAN DINAMIK -->
         <main class="p-4 sm:p-8">
 
-            <!-- PAPARAN 1: MENU UTAMA (PILIHAN MOD TAHAP 1 & TAHAP 2) -->
+            <!-- PAPARAN 1: SKRIN UTAMA (RINGKAS UNTUK LALAI/PENJAWAB, KATEGORI UNTUK HOS/ADMIN SAHAJA) -->
             <section id="view-menu">
-                <div class="text-center mb-6">
-                    <h2 class="text-lg sm:text-2xl font-extrabold text-slate-800">Pilih Kategori Tahap Kuiz</h2>
-                    <p id="menu-subtext" class="text-xs sm:text-sm text-slate-500 mt-1">Klik salah satu mod di bawah untuk memulakan sesi kuiz serentak.</p>
+                <!-- Skrin Lalai Ringkas (Mod Penjawab Soalan / Penonton) -->
+                <div id="viewer-standby-panel" class="py-8 sm:py-12 px-4 text-center">
+                    <div class="w-20 h-20 sm:w-24 sm:h-24 mx-auto mb-5 rounded-3xl bg-blue-50 border-2 border-blue-100 flex items-center justify-center text-4xl sm:text-5xl shadow-inner animate-glow">
+                        🏆
+                    </div>
+                    <h2 id="standby-program-title" class="text-2xl sm:text-3xl font-black text-slate-800 tracking-tight mb-2">
+                        Pop Kuiz
+                    </h2>
+                    <p class="text-sm sm:text-base text-slate-500 max-w-md mx-auto mb-6">
+                        Paparan ini diselaraskan secara langsung. Soalan akan dipaparkan secara automatik sebaik sahaja sesi dimulakan.
+                    </p>
+                    <div class="inline-flex items-center gap-2.5 bg-amber-50 border border-amber-200 text-amber-900 px-5 py-3 rounded-2xl text-xs sm:text-sm font-bold shadow-sm">
+                        <span class="w-2.5 h-2.5 bg-amber-500 rounded-full animate-ping"></span>
+                        <span>Menunggu Hos Program memulakan kuiz...</span>
+                    </div>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
-                    <!-- Kad Mod Tahap 1 -->
-                    <div id="card-start-t1" class="flex flex-col justify-between bg-slate-50 border-2 border-slate-200 rounded-2xl p-5 sm:p-6 transition-all shadow-sm">
-                        <div>
+                <!-- Panel Pilihan Kategori Tahap Kuiz (Hanya Kelihatan Apabila Akses Hos Program / Admin) -->
+                <div id="host-menu-panel" class="hidden">
+                    <div class="text-center mb-6">
+                        <h2 class="text-lg sm:text-2xl font-extrabold text-slate-800">Pilih Kategori Tahap Kuiz</h2>
+                        <p id="menu-subtext" class="text-xs sm:text-sm text-slate-500 mt-1">Klik salah satu mod di bawah untuk memulakan sesi kuiz serentak.</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
+                        <!-- Kad Mod Tahap 1 -->
+                        <button id="btn-start-t1" onclick="hostStartQuiz('tahap1')" class="group text-left bg-slate-50 hover:bg-blue-50 border-2 border-slate-200 hover:border-blue-500 rounded-2xl p-5 sm:p-6 transition-all shadow-sm hover:shadow-md disabled:opacity-65 disabled:cursor-not-allowed">
                             <div class="flex items-center justify-between mb-3">
                                 <span class="inline-block bg-blue-100 text-blue-800 text-xs font-extrabold px-3 py-1 rounded-full uppercase">
                                     Umur 7 – 9 Tahun
                                 </span>
-                                <span id="count-t1-badge" class="text-xs font-bold text-slate-600 bg-slate-200/70 px-2.5 py-0.5 rounded-full">10 Baki</span>
+                                <span id="count-t1-badge" class="text-xs font-bold text-slate-500">10 Soalan</span>
                             </div>
-                            <h3 class="text-xl font-extrabold text-slate-800 mb-2">Mod Tahap 1</h3>
+                            <h3 class="text-xl font-extrabold text-slate-800 group-hover:text-blue-700 mb-2">Mod Tahap 1</h3>
                             <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                                <strong>Format Betul / Tidak (Lisan)</strong><br>
-                                Peserta meneka secara lisan. Hos sahkan Betul atau Salah tanpa ulangan soalan selesai.
+                                <strong>Format Betul / Tidak</strong><br>
+                                Sesuai untuk murid Tahun 1, 2 & 3. Pilihan pantas Betul atau Tidak.
                             </p>
-                        </div>
-                        <div class="mt-5 pt-4 border-t border-slate-200/80">
-                            <button id="btn-start-t1" onclick="hostStartQuiz('tahap1')" class="w-full py-3 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-sm shadow transition flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
-                                ▶ MULA
-                            </button>
-                        </div>
-                    </div>
+                        </button>
 
-                    <!-- Kad Mod Tahap 2 -->
-                    <div id="card-start-t2" class="flex flex-col justify-between bg-slate-50 border-2 border-slate-200 rounded-2xl p-5 sm:p-6 transition-all shadow-sm">
-                        <div>
+                        <!-- Kad Mod Tahap 2 -->
+                        <button id="btn-start-t2" onclick="hostStartQuiz('tahap2')" class="group text-left bg-slate-50 hover:bg-amber-50 border-2 border-slate-200 hover:border-amber-500 rounded-2xl p-5 sm:p-6 transition-all shadow-sm hover:shadow-md disabled:opacity-65 disabled:cursor-not-allowed">
                             <div class="flex items-center justify-between mb-3">
                                 <span class="inline-block bg-amber-100 text-amber-800 text-xs font-extrabold px-3 py-1 rounded-full uppercase">
                                     Umur 9 – 12 Tahun
                                 </span>
-                                <span id="count-t2-badge" class="text-xs font-bold text-slate-600 bg-slate-200/70 px-2.5 py-0.5 rounded-full">10 Baki</span>
+                                <span id="count-t2-badge" class="text-xs font-bold text-slate-500">10 Soalan</span>
                             </div>
-                            <h3 class="text-xl font-extrabold text-slate-800 mb-2">Mod Tahap 2</h3>
+                            <h3 class="text-xl font-extrabold text-slate-800 group-hover:text-amber-700 mb-2">Mod Tahap 2</h3>
                             <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                                <strong>Format 1 Soalan, 1 Jawapan (Lisan)</strong><br>
-                                Jawapan rujukan dipapar terus pada skrin Hos. Peserta meneka secara lisan.
+                                <strong>Format 1 Soalan, 1 Jawapan</strong><br>
+                                Soalan terbuka. Hos boleh dedahkan jawapan dan beri markah terus.
                             </p>
-                        </div>
-                        <div class="mt-5 pt-4 border-t border-slate-200/80">
-                            <button id="btn-start-t2" onclick="hostStartQuiz('tahap2')" class="w-full py-3 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-extrabold text-sm shadow transition flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
-                                ▶ MULA
-                            </button>
-                        </div>
+                        </button>
                     </div>
-                </div>
-
-                <!-- Notis khas jika dalam mod Penjawab Soalan -->
-                <div id="viewer-waiting-banner" class="hidden mt-6 bg-amber-50 border border-amber-300 text-amber-900 rounded-2xl p-4 text-center text-xs sm:text-sm font-semibold animate-glow">
-                    ⏳ Paparan Penjawab Soalan: Menunggu Hos Program memulakan sesi kuiz...
                 </div>
             </section>
 
             <!-- PAPARAN 2: SESI KUIZ AKTIF -->
             <section id="view-quiz" class="hidden">
-                <!-- Bar Status Atas & Kawalan Sesi (Henti/Sambung & Keluar Kategori Kuiz) untuk Hos -->
+                <!-- Bar Status Atas -->
                 <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-                    <div class="flex flex-wrap items-center gap-2">
-                        <span id="badge-active-mode" class="px-3 py-1 rounded-full text-xs font-extrabold uppercase bg-blue-100 text-blue-800">
-                            Mod Tahap 1
+                    <span id="badge-active-mode" class="px-3 py-1 rounded-full text-xs font-extrabold uppercase bg-blue-100 text-blue-800">
+                        Mod Tahap 1
+                    </span>
+                    <div class="flex items-center gap-3 text-xs sm:text-base font-bold">
+                        <span id="txt-progress" class="text-slate-600">Soalan 1 / 10</span>
+                        <span class="bg-emerald-100 text-emerald-800 px-3 py-1 rounded-xl">
+                            Markah: <span id="txt-score">0</span>
                         </span>
-                        <span id="txt-progress" class="bg-slate-100 text-slate-700 px-3 py-1 rounded-xl text-xs sm:text-sm font-bold">Soalan #1 • Baki: 10</span>
+                    </div>
+                </div>
+
+                <!-- PEMASA MENDATAR 30 SAAT (Dipaparkan serentak pada Penjawab Soalan & Hos) -->
+                <div class="bg-slate-100 border border-slate-200 rounded-2xl p-3 sm:p-4 mb-5">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs sm:text-sm font-extrabold text-slate-700 flex items-center gap-1.5">
+                            ⏱️ Masa Menjawab (30 Saat)
+                        </span>
+                        <span id="timer-seconds-text" class="text-base sm:text-lg font-black text-blue-700 tabular-nums">
+                            30s
+                        </span>
+                    </div>
+                    <!-- Bar Mendatar 30 Saat -->
+                    <div class="w-full h-4 bg-slate-300 rounded-full overflow-hidden shadow-inner">
+                        <div id="timer-bar-fill" class="h-full bg-emerald-500 rounded-full" style="width: 100%;"></div>
                     </div>
 
-                    <!-- Butang Henti/Sambung Permainan & Ikon Keluar Kategori Kuiz Khusus Hos Program -->
-                    <div id="host-game-pause-wrapper" class="hidden flex flex-wrap items-center gap-2">
-                        <button id="btn-toggle-game-pause" onclick="hostToggleGamePause()" class="px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs sm:text-sm font-extrabold shadow-sm transition flex items-center gap-1.5">
-                            ⏸ Henti Permainan
+                    <!-- Butang Kawalan Pemasa Khusus untuk Hos Program / Admin -->
+                    <div id="host-timer-controls" class="grid grid-cols-3 gap-2 mt-3 pt-2.5 border-t border-slate-200">
+                        <button onclick="hostStartTimer()" class="py-2 px-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold transition shadow-sm">
+                            ▶ Mula 30s
                         </button>
-                        <button id="btn-exit-category" onclick="hostResetToMenu()" title="Keluar Kategori Kuiz & Hentikan Lagu" class="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-extrabold shadow-sm transition flex items-center gap-1.5">
-                            🚪 Keluar
+                        <button onclick="hostPauseTimer()" class="py-2 px-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs sm:text-sm font-bold transition shadow-sm">
+                            ⏸ Jeda
+                        </button>
+                        <button onclick="hostResetTimer()" class="py-2 px-2 rounded-xl bg-slate-600 hover:bg-slate-700 text-white text-xs sm:text-sm font-bold transition shadow-sm">
+                            ↺ Set Semula
                         </button>
                     </div>
                 </div>
 
-                <!-- PAPARAN JEDA / PERMAINAN DIHENTIKAN SEMENTARA -->
-                <div id="game-paused-banner" class="hidden my-6 bg-amber-50 border-2 border-amber-400 rounded-3xl p-6 sm:p-10 text-center space-y-4 shadow-inner">
-                    <div class="w-16 h-16 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center mx-auto text-3xl animate-pulse">
-                        ⏸️
-                    </div>
-                    <h3 class="text-xl sm:text-2xl font-black text-slate-800">Permainan Dihentikan Sementara</h3>
-                    <p id="game-paused-subtext" class="text-xs sm:text-sm text-slate-600 max-w-md mx-auto">
-                        Sesi kuiz telah dijeda oleh Hos Program. Sila tunggu sehingga permainan disambung semula.
+                <!-- Kotak Soalan Utama -->
+                <div class="bg-slate-50 border-l-8 border-blue-600 rounded-2xl p-5 sm:p-7 mb-5 shadow-inner">
+                    <p id="txt-question" class="text-lg sm:text-2xl font-extrabold text-slate-800 leading-snug">
+                        Memuatkan soalan...
                     </p>
-                    <div id="host-resume-action" class="hidden pt-2">
-                        <button onclick="hostToggleGamePause()" class="px-6 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm sm:text-base font-extrabold shadow-md transition">
-                            ▶ Sambung Permainan Sekarang
+                </div>
+
+                <!-- KAWALAN KHUSUS HOS PROGRAM / ADMIN (RESPONSIF TELEFON & DESKTOP) -->
+                <div id="host-controls-area">
+                    <!-- Kawalan Tahap 1 -->
+                    <div id="host-t1-buttons" class="mb-5 space-y-3">
+                        <!-- Panduan Jawapan Sebenar (Hanya dipaparkan pada Skrin Hos) -->
+                        <div id="host-t1-guide" class="bg-amber-50 border-2 border-amber-300 rounded-2xl p-4">
+                            <p class="text-[11px] font-extrabold uppercase tracking-wider text-amber-800 mb-1">
+                                🔑 Panduan Jawapan Sebenar (Skrin Hos Sahaja)
+                            </p>
+                            <p id="host-t1-guide-ans" class="text-base sm:text-lg font-black text-slate-800">✔ BETUL</p>
+                            <p id="host-t1-guide-note" class="text-xs sm:text-sm text-amber-950/90 mt-1 leading-relaxed"></p>
+                        </div>
+
+                        <p class="text-xs font-bold text-slate-500 uppercase tracking-wide">
+                            Tekan pilihan jawapan yang disebut oleh peserta:
+                        </p>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+                            <button id="btn-t1-true" onclick="hostAnswerT1(true)" class="py-4 px-5 rounded-2xl font-extrabold text-base sm:text-lg bg-emerald-100 hover:bg-emerald-500 text-emerald-900 hover:text-white border-2 border-emerald-400 transition disabled:opacity-50">
+                                ✔ Peserta Jawab: BETUL
+                            </button>
+                            <button id="btn-t1-false" onclick="hostAnswerT1(false)" class="py-4 px-5 rounded-2xl font-extrabold text-base sm:text-lg bg-rose-100 hover:bg-rose-500 text-rose-900 hover:text-white border-2 border-rose-400 transition disabled:opacity-50">
+                                ✖ Peserta Jawab: TIDAK
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Kawalan Tahap 2 -->
+                    <div id="host-t2-controls" class="hidden space-y-3 mb-5">
+                        <div class="flex flex-col sm:flex-row gap-2">
+                            <input type="text" id="input-t2-answer" placeholder="Taip jawapan peserta di sini..." class="flex-1 px-4 py-3.5 rounded-2xl border-2 border-slate-300 focus:border-blue-600 outline-none text-base font-medium" onkeypress="if(event.key==='Enter') hostCheckT2Input()">
+                            <button id="btn-t2-check" onclick="hostCheckT2Input()" class="px-6 py-3.5 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-bold transition disabled:opacity-50">
+                                Semak
+                            </button>
+                        </div>
+                        <button id="btn-t2-reveal" onclick="hostRevealT2()" class="w-full py-3.5 px-5 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-extrabold transition shadow-sm disabled:opacity-50">
+                            👁️ Papar Jawapan Sebenar (Mod Lisan)
                         </button>
                     </div>
                 </div>
 
-                <!-- KANDUNGAN AKTIF SOALAN (DISEMBUNYIKAN SEMENTARA JIKA DIJEDA) -->
-                <div id="active-quiz-body">
-                    <!-- PEMASA MENDATAR 30 SAAT (Dipaparkan serentak pada Penjawab Soalan & Hos) -->
-                    <div class="bg-slate-100 border border-slate-200 rounded-2xl p-3 sm:p-4 mb-5">
-                        <div class="flex items-center justify-between mb-2">
-                            <span class="text-xs font-extrabold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
-                                ⏱️ Masa Menjawab
-                            </span>
-                            <span id="timer-seconds-text" class="text-sm sm:text-base font-black text-blue-700">30s</span>
-                        </div>
-                        <div class="w-full h-3.5 bg-slate-300/80 rounded-full overflow-hidden shadow-inner">
-                            <div id="timer-bar-fill" class="h-full bg-emerald-500 rounded-full" style="width: 100%;"></div>
-                        </div>
-                        <!-- Kawalan Pemasa Khusus Hos Program -->
-                        <div id="host-timer-controls" class="hidden flex flex-wrap gap-2 mt-3 pt-2.5 border-t border-slate-200">
-                            <button onclick="hostStartTimer()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition">
-                                ▶ Mula / Sambung Masa
-                            </button>
-                            <button onclick="hostPauseTimer()" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-sm transition">
-                                ⏸ Jeda Masa
-                            </button>
-                            <button onclick="hostResetTimer()" class="px-3 py-1.5 rounded-xl bg-slate-600 hover:bg-slate-700 text-white text-xs font-bold shadow-sm transition">
-                                ↺ Reset 30s
-                            </button>
-                        </div>
-                    </div>
+                <!-- NOTIS UNTUK PENJAWAB SOALAN -->
+                <div id="viewer-quiz-notice" class="hidden mb-5 bg-blue-50 border border-blue-200 rounded-2xl p-3.5 text-center text-xs sm:text-sm text-blue-900 font-semibold">
+                    🙋 Paparan Penjawab Soalan: Sila bersedia menjawab sebelum masa 30 saat tamat!
+                </div>
 
-                    <!-- Kotak Soalan Utama -->
-                    <div class="bg-slate-50 border-l-8 border-blue-600 rounded-2xl p-5 sm:p-7 mb-5 shadow-inner">
-                        <p id="txt-question" class="text-lg sm:text-2xl font-extrabold text-slate-800 leading-snug">
-                            Memuatkan soalan...
-                        </p>
-                    </div>
+                <!-- KOTAK MAKLUM BALAS / JAWAPAN SERENTAK -->
+                <div id="feedback-panel" class="hidden rounded-2xl p-4 sm:p-5 mb-5 border-2 transition-all">
+                    <h4 id="fb-title" class="text-base sm:text-lg font-extrabold mb-1"></h4>
+                    <p id="fb-detail" class="text-sm sm:text-base leading-relaxed"></p>
 
-                    <!-- PAPARAN KAWALAN TAHAP 1 PADA SKRIN PENJAWAB SOALAN -->
-                    <div id="viewer-t1-container" class="hidden mb-5">
-                        <div id="viewer-t1-active-view">
-                            <div class="text-center mb-3">
-                                <p class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-blue-800 animate-pulse">
-                                    🙋 Sila sebutkan:
-                                </p>
-                            </div>
-                            <div class="grid grid-cols-2 gap-3 sm:gap-4">
-                                <div class="py-4 px-4 rounded-2xl bg-emerald-50 border-2 border-emerald-400 text-emerald-800 text-center font-black text-lg sm:text-2xl shadow-sm select-none flex flex-col items-center justify-center gap-1.5 animate-choice">
-                                    <span class="text-2xl">/</span>
-                                    <span>BETUL</span>
-                                </div>
-                                <div class="py-4 px-4 rounded-2xl bg-rose-50 border-2 border-rose-400 text-rose-800 text-center font-black text-lg sm:text-2xl shadow-sm select-none flex flex-col items-center justify-center gap-1.5 animate-choice">
-                                    <span class="text-2xl">X</span>
-                                    <span>SALAH</span>
-                                </div>
-                            </div>
-                        </div>
-                        <div id="viewer-t1-timeout-view" class="hidden py-4 px-5 rounded-2xl bg-rose-100 border-2 border-rose-400 text-rose-900 text-center font-extrabold text-base sm:text-lg shadow-sm">
-                            Gagal menjawab pada masa ditetapkan.
-                        </div>
-                    </div>
-
-                    <!-- KAWALAN KHUSUS HOS PROGRAM / ADMIN (JAWAPAN RUJUKAN TERUS & SAHKAN BETUL/SALAH BERASINGAN) -->
-                    <div id="host-controls-area" class="mb-5 space-y-4">
-                        <!-- Kotak Jawapan Rujukan Terus (Hanya kelihatan pada skrin Hos) -->
-                        <div class="bg-amber-50 border-2 border-amber-300 rounded-2xl p-4">
-                            <div class="flex items-center justify-between mb-1">
-                                <span class="text-xs font-black uppercase tracking-wider text-amber-800">🔑 Panduan Jawapan Sebenar (Skrin Hos Sahaja)</span>
-                            </div>
-                            <p id="host-reference-answer" class="text-base sm:text-xl font-extrabold text-slate-900">
-                                -
-                            </p>
-                            <p id="host-reference-note" class="text-xs sm:text-sm text-slate-600 mt-1"></p>
-                        </div>
-
-                        <!-- Butang Pengesahan Lisan (Betul / Salah Berasingan) -->
-                        <div class="grid grid-cols-2 gap-3 sm:gap-4">
-                            <button id="btn-judge-correct" onclick="hostJudgeAnswer(true)" class="py-4 px-5 rounded-2xl font-extrabold text-base sm:text-lg bg-emerald-600 hover:bg-emerald-700 text-white shadow-md transition disabled:opacity-50">
-                                ✔ BETUL
-                            </button>
-                            <button id="btn-judge-wrong" onclick="hostJudgeAnswer(false)" class="py-4 px-5 rounded-2xl font-extrabold text-base sm:text-lg bg-rose-600 hover:bg-rose-700 text-white shadow-md transition disabled:opacity-50">
-                                ✖ SALAH
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- NOTIS UNTUK PENJAWAB SOALAN -->
-                    <div id="viewer-quiz-notice" class="hidden mb-5 bg-blue-50 border border-blue-200 rounded-2xl p-4 text-center text-xs sm:text-sm text-blue-900 font-semibold">
-                        🙋 Sila sebutkan jawapan anda secara lisan sebelum masa tamat, dan tunggu pengesahan keputusan di skrin!
-                    </div>
-
-                    <!-- KOTAK PEMAKLUMAN KEPUTUSAN (BETUL / SALAH / MASA TAMAT SERENTAK DI SEMUA SKRIN) -->
-                    <div id="feedback-panel" class="hidden rounded-2xl p-5 sm:p-6 mb-5 border-4 text-center transition-all">
-                        <h4 id="fb-title" class="text-2xl sm:text-4xl font-black tracking-wide mb-2"></h4>
-                        <p id="fb-detail" class="text-sm sm:text-base font-semibold opacity-95"></p>
-                    </div>
-
-                    <!-- BAR NAVIGASI BAWAH (HOS SAHAJA) -->
-                    <div id="host-footer-nav" class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100">
-                        <button onclick="hostResetToMenu()" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-rose-600 hover:text-rose-800 hover:bg-rose-50 transition flex items-center gap-1.5">
-                            🚪 Keluar Kategori Kuiz
+                    <!-- Butang Pengesahan Markah Manual untuk Hos (Tahap 2) -->
+                    <div id="host-manual-judge" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-2.5 mt-4 pt-3 border-t border-amber-300/60">
+                        <button onclick="hostManualScore(true)" class="py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm transition">
+                            ✔ Peserta Betul (+1 Markah)
                         </button>
-                        <button id="btn-next-question" onclick="hostNextQuestion()" class="hidden px-5 sm:px-6 py-3 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white text-sm sm:text-base font-extrabold shadow-md transition">
-                            Soalan Seterusnya (Belum Selesai) →
+                        <button onclick="hostManualScore(false)" class="py-3 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm transition">
+                            ✖ Peserta Salah (0 Markah)
                         </button>
                     </div>
+                </div>
+
+                <!-- BAR NAVIGASI BAWAH (HOS SAHAJA) -->
+                <div id="host-footer-nav" class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100">
+                    <button onclick="hostResetToMenu()" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition">
+                        ← Tukar Tahap
+                    </button>
+                    <button id="btn-next-question" onclick="hostNextQuestion()" class="hidden px-5 sm:px-6 py-3 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white text-sm sm:text-base font-extrabold shadow-md transition">
+                        Soalan Seterusnya →
+                    </button>
                 </div>
             </section>
 
-            <!-- PAPARAN 3: SEMUA SOALAN TAHAP INI TELAH SELESAI -->
-            <section id="view-result" class="hidden text-center py-6">
-                <div class="w-24 h-24 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto mb-4 text-5xl shadow-inner border-4 border-emerald-200">
-                    🏁
+            <!-- PAPARAN 3: KEPUTUSAN AKHIR -->
+            <section id="view-result" class="hidden text-center py-4">
+                <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-800 mb-4">🎉 Tahniah! Kuiz Tamat</h2>
+                <div class="w-36 h-36 rounded-full bg-blue-600 text-white flex flex-col items-center justify-center mx-auto mb-5 shadow-xl border-4 border-blue-200">
+                    <span id="txt-final-score" class="text-5xl font-black">0</span>
+                    <span id="txt-total-questions" class="text-xs font-semibold opacity-90 mt-1">daripada 10</span>
                 </div>
-                <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-800 mb-2">Semua Soalan Telah Selesai!</h2>
-                <p id="txt-result-msg" class="text-sm sm:text-base text-slate-600 max-w-md mx-auto mb-6 font-medium">
-                    Kesemua soalan bagi kategori ini telah ditandakan selesai. Anda boleh menyahtandakan soalan dalam Tetapan Hos untuk menaikkan semula soalan.
-                </p>
+                <p id="txt-result-msg" class="text-sm sm:text-lg text-slate-600 max-w-md mx-auto mb-6 font-medium"></p>
 
                 <!-- Butang Kawalan Tamat untuk Hos -->
                 <div id="host-result-actions" class="flex flex-col sm:flex-row justify-center gap-3">
-                    <button onclick="openSettingsToManageQuestions()" class="px-6 py-3.5 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-extrabold shadow transition">
-                        ⚙️ Urus Status 'Selesai' di Tetapan
+                    <button onclick="hostRestartSameMode()" class="px-6 py-3.5 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-extrabold shadow transition">
+                        🔄 Main Semula Tahap Ini
                     </button>
                     <button onclick="hostResetToMenu()" class="px-6 py-3.5 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-extrabold shadow transition">
                         🏠 Kembali ke Menu Utama
@@ -327,7 +290,7 @@
                 </div>
 
                 <p id="viewer-result-notice" class="hidden text-sm text-slate-500 italic">
-                    Menunggu Hos Program memilih kategori seterusnya...
+                    Menunggu Hos Program untuk memulakan pusingan baharu...
                 </p>
             </section>
 
@@ -377,9 +340,9 @@
                 <div>
                     <div class="flex items-center gap-2">
                         <h3 class="text-lg sm:text-xl font-extrabold">⚙️ Tetapan Hos Program / Admin</h3>
-                        <span class="bg-blue-600 text-white text-xs font-black px-2.5 py-0.5 rounded-full">v1.7</span>
+                        <span class="bg-blue-600 text-white text-xs font-black px-2.5 py-0.5 rounded-full">v1.0</span>
                     </div>
-                    <p class="text-xs text-slate-400">Urus tajuk program, keselamatan, muzik latar & status soalan di Cloud Firebase</p>
+                    <p class="text-xs text-slate-400">Urus tajuk program, keselamatan, muzik latar & bank soalan di Cloud Firebase</p>
                 </div>
                 <button onclick="closeSettingsModal()" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold">
                     ✕
@@ -411,7 +374,7 @@
                                 <p class="text-xs text-slate-500">Status binaan aplikasi masa nyata</p>
                             </div>
                             <span class="px-3 py-1 rounded-xl bg-blue-100 text-blue-800 font-black text-xs sm:text-sm">
-                                Versi Aplikasi: v1.7
+                                Versi Aplikasi: v1.0
                             </span>
                         </div>
 
@@ -447,7 +410,7 @@
                     <div class="bg-blue-50 border border-blue-200 rounded-2xl p-4 space-y-3">
                         <h4 class="font-extrabold text-blue-900 text-sm sm:text-base">Pautan URL Muzik Latar (MP3 / OGG / WAV)</h4>
                         <p class="text-xs text-blue-800">
-                            Masukkan alamat URL fail audio terus. Muzik latar dikawal sepenuhnya oleh Hos Program untuk semua skrin peserta dan pentadbir.
+                            Masukkan alamat URL fail audio terus. Peserta boleh menghidupkan atau mematikan muzik ini menggunakan ikon speaker di penjuru atas skrin mereka.
                         </p>
                         <input type="url" id="input-bgm-url" placeholder="https://contoh.com/lagu-kuiz.mp3" class="w-full px-3.5 py-2.5 rounded-xl border border-blue-300 focus:border-blue-600 outline-none text-sm">
                         
@@ -468,11 +431,11 @@
                     </div>
                 </div>
 
-                <!-- TAB 3: EDITOR SOALAN DINAMIK & STATUS SELESAI -->
+                <!-- TAB 3: EDITOR SOALAN DINAMIK -->
                 <div id="tab-content-editor" class="hidden space-y-4">
                     <!-- Pemilih Mod Editor -->
                     <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-100 p-3 rounded-2xl">
-                        <div class="flex flex-wrap gap-2">
+                        <div class="flex gap-2">
                             <button id="edit-mode-t1" onclick="switchEditorMode('tahap1')" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-blue-600 text-white shadow">
                                 Mod Tahap 1 (Betul/Tidak)
                             </button>
@@ -480,14 +443,9 @@
                                 Mod Tahap 2 (1 Soalan, 1 Jawapan)
                             </button>
                         </div>
-                        <div class="flex flex-wrap gap-2">
-                            <button onclick="uncheckAllCompletedInEditor()" class="px-3 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-extrabold border border-amber-300">
-                                ↺ Nyahtanda Semua 'Selesai'
-                            </button>
-                            <button onclick="addEditorQuestion()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-extrabold shadow">
-                                + Tambah Soalan
-                            </button>
-                        </div>
+                        <button onclick="addEditorQuestion()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-extrabold shadow">
+                            + Tambah Soalan
+                        </button>
                     </div>
 
                     <!-- Senarai Kad Soalan Boleh Sunting -->
@@ -554,31 +512,34 @@
         const roomDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'kuiz_live', ROOM_ID);
         const bankDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'kuiz_bank', ROOM_ID);
 
-        // Bank Soalan Lalai (Dilengkapi medan 'completed: false' untuk elak ulangan)
+        // Versi Semasa Aplikasi
+        const APP_VERSION = "v1.0";
+
+        // Bank Soalan Lalai (Disimpan ke Firebase jika belum wujud)
         const defaultQuizBank = {
             tahap1: [
-                { q: "Hari Malaysia disambut pada setiap tarikh 16 September setiap tahun.", answer: true, note: "Hari Malaysia memperingati penubuhan persekutuan Malaysia pada 16 September 1963.", completed: false },
-                { q: "Bendera Malaysia mempunyai 14 jalur merah dan putih serta 14 bucu pada bintangnya.", answer: true, note: "14 jalur dan 14 bucu bintang melambangkan perpaduan 13 buah negeri dan Wilayah Persekutuan.", completed: false },
-                { q: "Dinosaur pernah hidup bersama-sama dengan manusia pada zaman Kesultanan Melayu Melaka.", answer: false, note: "Dinosaur telah pupus berjuta-juta tahun sebelum manusia wujud.", completed: false },
-                { q: "Planet Bumi adalah planet yang kelima dari Matahari dalam sistem suria kita.", answer: false, note: "Bumi ialah planet yang ketiga dari Matahari (selepas Utarid dan Zuhrah).", completed: false },
-                { q: "Kancil (Sang Kancil) adalah watak haiwan bijak yang sangat terkenal dalam cerita rakyat tradisional Melayu.", answer: true, note: "Sang Kancil terkenal dengan kebijaksanaannya menyelesaikan masalah.", completed: false },
-                { q: "Malaysia terletak di benua Eropah dan mempunyai empat musim sepanjang tahun.", answer: false, note: "Malaysia terletak di Asia Tenggara dan beriklim khatulistiwa.", completed: false },
-                { q: "Tok Janggut merupakan salah seorang pahlawan Melayu yang terkenal kerana menentang penjajahan British di Kelantan.", answer: true, note: "Nama sebenar beliau ialah Haji Mat Hassan bin Munas.", completed: false },
-                { q: "Rukun Negara diisytiharkan secara rasmi pada tanggal 31 Ogos 1970.", answer: true, note: "Rukun Negara diperkenalkan untuk mengukuhkan perpaduan rakyat Malaysia.", completed: false },
-                { q: "Gunung Kinabalu, gunung tertinggi di Malaysia, terletak di negeri Sarawak.", answer: false, note: "Gunung Kinabalu terletak di negeri Sabah.", completed: false },
-                { q: "Air mendidih pada suhu 100 darjah Celsius (100°C) pada tekanan atmosfera biasa.", answer: true, note: "Takat didih air tulen ialah 100°C manakala takat bekunya ialah 0°C.", completed: false }
+                { q: "Hari Malaysia disambut pada setiap tarikh 16 September setiap tahun.", answer: true, note: "Betul! Hari Malaysia memperingati penubuhan persekutuan Malaysia pada 16 September 1963." },
+                { q: "Bendera Malaysia mempunyai 14 jalur merah dan putih serta 14 bucu pada bintangnya.", answer: true, note: "Betul! 14 jalur dan 14 bucu bintang melambangkan perpaduan 13 buah negeri dan Wilayah Persekutuan." },
+                { q: "Dinosaur pernah hidup bersama-sama dengan manusia pada zaman Kesultanan Melayu Melaka.", answer: false, note: "Tidak! Dinosaur telah pupus berjuta-juta tahun sebelum manusia wujud." },
+                { q: "Planet Bumi adalah planet yang kelima dari Matahari dalam sistem suria kita.", answer: false, note: "Tidak! Bumi ialah planet yang ketiga dari Matahari (selepas Utarid dan Zuhrah)." },
+                { q: "Kancil (Sang Kancil) adalah watak haiwan bijak yang sangat terkenal dalam cerita rakyat tradisional Melayu.", answer: true, note: "Betul! Sang Kancil terkenal dengan kebijaksanaannya menyelesaikan masalah." },
+                { q: "Malaysia terletak di benua Eropah dan mempunyai empat musim sepanjang tahun.", answer: false, note: "Tidak! Malaysia terletak di Asia Tenggara dan beriklim khatulistiwa (panas dan lembap sepanjang tahun)." },
+                { q: "Tok Janggut merupakan salah seorang pahlawan Melayu yang terkenal kerana menentang penjajahan British di Kelantan.", answer: true, note: "Betul! Nama sebenar beliau ialah Haji Mat Hassan bin Munas." },
+                { q: "Rukun Negara diisytiharkan secara rasmi pada tanggal 31 Ogos 1970.", answer: true, note: "Betul! Rukun Negara diperkenalkan untuk mengukuhkan perpaduan rakyat Malaysia." },
+                { q: "Gunung Kinabalu, gunung tertinggi di Malaysia, terletak di negeri Sarawak.", answer: false, note: "Tidak! Gunung Kinabalu terletak di negeri Sabah." },
+                { q: "Air mendidih pada suhu 100 darjah Celsius (100°C) pada tekanan atmosfera biasa.", answer: true, note: "Betul! Takat didih air tulen ialah 100°C manakala takat bekunya ialah 0°C." }
             ],
             tahap2: [
-                { q: "Apakah nama bendera rasmi Malaysia?", answer: "Jalur Gemilang", keywords: ["jalur gemilang"], completed: false },
-                { q: "Siapakah Perdana Menteri Malaysia yang pertama dan digelar sebagai 'Bapa Kemerdekaan'?", answer: "Tunku Abdul Rahman Putra Al-Haj", keywords: ["tunku abdul rahman", "tunku"], completed: false },
-                { q: "Apakah ibu negara Malaysia?", answer: "Kuala Lumpur", keywords: ["kuala lumpur", "kl"], completed: false },
-                { q: "Di manakah lokasi Menara Berkembar Petronas yang menjadi ikon terkenal Malaysia?", answer: "Kuala Lumpur", keywords: ["kuala lumpur", "klcc", "kl"], completed: false },
-                { q: "Apakah nama mata wang rasmi yang digunakan di Malaysia pada hari ini?", answer: "Ringgit Malaysia (RM)", keywords: ["ringgit", "rm"], completed: false },
-                { q: "Haiwan apakah yang dipilih sebagai maskot rasmi bagi negeri Sabah di Malaysia?", answer: "Orang Utan", keywords: ["orang utan", "orangutan"], completed: false },
-                { q: "Apakah nama bunga kebangsaan bagi negara Malaysia?", answer: "Bunga Raya", keywords: ["bunga raya", "raya", "hibiscus"], completed: false },
-                { q: "Pada tahun berapakah Tanah Melayu diisytiharkan merdeka?", answer: "1957 (31 Ogos 1957)", keywords: ["1957"], completed: false },
-                { q: "Sukan apakah yang paling popular di Malaysia di mana Datuk Lee Chong Wei dan Lee Zii Jia pernah mengharumkan nama negara?", answer: "Badminton", keywords: ["badminton"], completed: false },
-                { q: "Apakah nama jambatan ikonik yang menghubungkan Pulau Pinang dengan tanah besar Semenanjung Malaysia?", answer: "Jambatan Pulau Pinang", keywords: ["jambatan pulau pinang", "pulau pinang", "sultan abdul halim"], completed: false }
+                { q: "Apakah nama bendera rasmi Malaysia?", answer: "Jalur Gemilang", keywords: ["jalur gemilang"] },
+                { q: "Siapakah Perdana Menteri Malaysia yang pertama dan digelar sebagai 'Bapa Kemerdekaan'?", answer: "Tunku Abdul Rahman Putra Al-Haj", keywords: ["tunku abdul rahman", "tunku"] },
+                { q: "Apakah ibu negara Malaysia?", answer: "Kuala Lumpur", keywords: ["kuala lumpur", "kl"] },
+                { q: "Di manakah lokasi Menara Berkembar Petronas yang menjadi ikon terkenal Malaysia?", answer: "Kuala Lumpur", keywords: ["kuala lumpur", "klcc", "kl"] },
+                { q: "Apakah nama mata wang rasmi yang digunakan di Malaysia pada hari ini?", answer: "Ringgit Malaysia (RM)", keywords: ["ringgit", "rm"] },
+                { q: "Haiwan apakah yang dipilih sebagai maskot rasmi bagi negeri Sabah di Malaysia?", answer: "Orang Utan", keywords: ["orang utan", "orangutan"] },
+                { q: "Apakah nama bunga kebangsaan bagi negara Malaysia?", answer: "Bunga Raya", keywords: ["bunga raya", "raya", "hibiscus"] },
+                { q: "Pada tahun berapakah Tanah Melayu diisytiharkan merdeka?", answer: "1957 (31 Ogos 1957)", keywords: ["1957"] },
+                { q: "Sukan apakah yang paling popular di Malaysia di mana Datuk Lee Chong Wei dan Lee Zii Jia pernah mengharumkan nama negara?", answer: "Badminton", keywords: ["badminton"] },
+                { q: "Apakah nama jambatan ikonik yang menghubungkan Pulau Pinang dengan tanah besar Semenanjung Malaysia?", answer: "Jambatan Pulau Pinang", keywords: ["jambatan pulau pinang", "pulau pinang", "sultan abdul halim"] }
             ],
             programTitle: "Pop Kuiz",
             adminPassword: "admin123",
@@ -586,14 +547,14 @@
             bgmPlaying: false
         };
 
-        // Keadaan Lalai Sesi Masa Nyata (Tanpa sistem markah)
+        // Keadaan Lalai Sesi Masa Nyata
         const defaultRoomState = {
             screen: 'menu',          // 'menu' | 'quiz' | 'result'
             mode: 'tahap1',          // 'tahap1' | 'tahap2'
             questionIndex: 0,
-            status: 'asking',        // 'asking' | 'graded' | 'finished'
-            gamePaused: false,       // Kawalan henti / sambung permainan oleh Hos
-            feedbackType: 'none',    // 'none' | 'correct' | 'wrong'
+            score: 0,
+            status: 'asking',        // 'asking' | 'revealed' | 'graded' | 'finished'
+            feedbackType: 'none',    // 'none' | 'correct' | 'wrong' | 'info'
             feedbackTitle: '',
             feedbackDetail: '',
             timerRunning: false,
@@ -608,15 +569,10 @@
         let draftQuizBank = JSON.parse(JSON.stringify(defaultQuizBank));
         let editorActiveMode = 'tahap1';
 
-        // Penanda masa relatif tempatan supaya animasi bar pemasa lancar di semua peranti tanpa masalah selisih jam
-        let localTimerAnchorPerf = performance.now();
-        let localTimerStartRem = 30;
-        let lastTimerSyncKey = '';
-
         // Pandangan lalai ialah "Penjawab Soalan" (viewer) untuk semua pelayar pada awal bukaan
         let userRole = 'viewer';
         let isHostAuthenticated = false;
-        let isViewerMuted = false;
+        let localAudioEnabled = false;
         let lastSoundTimestamp = 0;
         let timerInterval = null;
         let timeUpAlerted = false;
@@ -650,14 +606,13 @@
                     osc.start(now);
                     osc.stop(now + 0.35);
                 } else if (type === 'timeup') {
-                    // Bunyi buzzer tegas apabila masa tamat
-                    osc.type = 'sawtooth';
-                    osc.frequency.setValueAtTime(160, now);
-                    osc.frequency.setValueAtTime(125, now + 0.25);
-                    gain.gain.setValueAtTime(0.28, now);
-                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.75);
+                    osc.type = 'square';
+                    osc.frequency.setValueAtTime(300, now);
+                    osc.frequency.setValueAtTime(220, now + 0.2);
+                    gain.gain.setValueAtTime(0.15, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.45);
                     osc.start(now);
-                    osc.stop(now + 0.75);
+                    osc.stop(now + 0.45);
                 } else if (type === 'reveal') {
                     osc.type = 'sine';
                     osc.frequency.setValueAtTime(440, now);
@@ -674,22 +629,6 @@
             toast.textContent = msg;
             toast.classList.remove('opacity-0');
             setTimeout(() => toast.classList.add('opacity-0'), 3200);
-        }
-
-        // Kemas kini penanda pemasa tempatan apabila state dari Firestore berubah
-        function calibrateLocalTimerAnchor(state) {
-            const syncKey = `${state.timerRunning}_${state.timerEndTime}_${state.timerRemaining}_${state.gamePaused}_${state.questionIndex}_${state.mode}`;
-            if (syncKey !== lastTimerSyncKey) {
-                lastTimerSyncKey = syncKey;
-                localTimerAnchorPerf = performance.now();
-                if (state.timerRunning && state.timerEndTime && !state.gamePaused) {
-                    const rawDiff = (state.timerEndTime - Date.now()) / 1000;
-                    const maxCap = Number(state.timerRemaining ?? 30);
-                    localTimerStartRem = (rawDiff > 0 && rawDiff <= maxCap + 2) ? rawDiff : maxCap;
-                } else {
-                    localTimerStartRem = Math.max(0, Number(state.timerRemaining ?? 30));
-                }
-            }
         }
 
         // Kemas kini Keadaan Sesi ke Cloud Firestore
@@ -713,25 +652,28 @@
         }
 
         // ==========================================
-        // KAWALAN PERANAN, KATA LALUAN & PEMASA 30 SAAT
+        // LOGIK KATA LALUAN & PENUKAR PERANAN
         // ==========================================
         window.requestRoleSwitch = function(role) {
             if (role === 'viewer') {
                 applyRoleUI('viewer');
                 return;
             }
-            if (role === 'host') {
-                if (isHostAuthenticated) {
-                    applyRoleUI('host');
-                } else {
-                    document.getElementById('input-admin-password').value = '';
-                    document.getElementById('input-admin-password').type = 'password';
-                    document.getElementById('eye-login-icon').textContent = '👁️';
-                    document.getElementById('password-error-msg').classList.add('hidden');
-                    document.getElementById('password-modal').classList.remove('hidden');
-                    setTimeout(() => document.getElementById('input-admin-password').focus(), 100);
-                }
+            // Jika sudah disahkan sebagai Hos dalam sesi pelayar ini, terus masuk
+            if (isHostAuthenticated) {
+                applyRoleUI('host');
+                return;
             }
+            // Paparkan tetingkap kata laluan
+            const modal = document.getElementById('password-modal');
+            const inp = document.getElementById('input-admin-password');
+            const err = document.getElementById('password-error-msg');
+            inp.value = '';
+            inp.type = 'password';
+            document.getElementById('eye-login-icon').textContent = '👁️';
+            err.classList.add('hidden');
+            modal.classList.remove('hidden');
+            setTimeout(() => inp.focus(), 100);
         };
 
         window.closePasswordModal = function() {
@@ -741,7 +683,6 @@
         window.togglePasswordVisibility = function(inputId, iconId) {
             const inp = document.getElementById(inputId);
             const icon = document.getElementById(iconId);
-            if (!inp || !icon) return;
             if (inp.type === 'password') {
                 inp.type = 'text';
                 icon.textContent = '🙈';
@@ -761,174 +702,134 @@
                 showToast("Log masuk Hos Program / Admin berjaya!");
             } else {
                 document.getElementById('password-error-msg').classList.remove('hidden');
+                playSound('wrong');
             }
         };
 
         function applyRoleUI(role) {
             userRole = role;
-            const vBtn = document.getElementById('role-viewer-btn');
-            const hBtn = document.getElementById('role-host-btn');
+            const hostBtn = document.getElementById('role-host-btn');
+            const viewerBtn = document.getElementById('role-viewer-btn');
             const settingsBtn = document.getElementById('btn-open-settings');
-            const hint = document.getElementById('role-hint');
+            const roleHint = document.getElementById('role-hint');
 
             if (role === 'host') {
-                hBtn.className = "px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition bg-white text-blue-700 shadow";
-                vBtn.className = "px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition text-blue-100 hover:text-white";
+                hostBtn.className = "px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition bg-white text-blue-700 shadow";
+                viewerBtn.className = "px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition text-blue-100 hover:text-white";
                 settingsBtn.classList.remove('hidden');
-                hint.textContent = "Mod Hos Program / Admin: Kawal sesi kuiz, pemasa 30 saat, muzik latar, dan lihat jawapan rujukan.";
+                roleHint.textContent = "Mod Hos Program / Admin: Kawal soalan, pemasa 30 saat, tajuk program & muzik latar secara masa nyata.";
             } else {
-                vBtn.className = "px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition bg-white text-blue-700 shadow";
-                hBtn.className = "px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition text-blue-100 hover:text-white";
+                viewerBtn.className = "px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition bg-white text-blue-700 shadow";
+                hostBtn.className = "px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition text-blue-100 hover:text-white";
                 settingsBtn.classList.add('hidden');
-                hint.textContent = "Mod Penjawab Soalan: Memaparkan soalan semasa secara langsung berserta pemasa mendatar 30 saat.";
+                roleHint.textContent = "Mod Penjawab Soalan: Memaparkan soalan semasa secara langsung berserta pemasa mendatar 30 saat.";
             }
-            syncBgmAudioPlayer();
             renderUI();
         }
 
-        function getRemainingSeconds() {
-            if (currentState.timerRunning && !currentState.gamePaused) {
-                const elapsed = (performance.now() - localTimerAnchorPerf) / 1000;
-                return Math.max(0, localTimerStartRem - elapsed);
-            }
-            return Math.max(0, Number(currentState.timerRemaining ?? 30));
-        }
+        // ==========================================
+        // LOGIK PEMASA MENDATAR 30 SAAT (REAL-TIME)
+        // ==========================================
+        window.hostStartTimer = function() {
+            const rem = currentState.timerRemaining > 0 ? currentState.timerRemaining : 30;
+            timeUpAlerted = false;
+            syncStateToCloud({
+                timerRunning: true,
+                timerEndTime: Date.now() + (rem * 1000),
+                timerRemaining: rem
+            });
+        };
 
-        function updateTimerDisplay() {
-            const rem = getRemainingSeconds();
-            const pct = Math.min(100, Math.max(0, (rem / 30) * 100));
-            const bar = document.getElementById('timer-bar-fill');
-            const txt = document.getElementById('timer-seconds-text');
-
-            if (!bar || !txt) return;
-
-            bar.style.width = `${pct}%`;
-            txt.textContent = `${Math.ceil(rem)}s`;
-
-            bar.classList.remove('bg-emerald-500', 'bg-amber-500', 'bg-rose-600');
-            txt.classList.remove('text-blue-700', 'text-amber-600', 'text-rose-600');
-
-            if (rem > 15) {
-                bar.classList.add('bg-emerald-500');
-                txt.classList.add('text-blue-700');
-            } else if (rem > 7) {
-                bar.classList.add('bg-amber-500');
-                txt.classList.add('text-amber-600');
-            } else {
-                bar.classList.add('bg-rose-600');
-                txt.classList.add('text-rose-600');
-            }
-
-            if (rem <= 0 && currentState.timerRunning && !timeUpAlerted) {
-                timeUpAlerted = true;
-                playSound('timeup');
-                if (userRole === 'host' && currentState.status === 'asking') {
-                    hostHandleTimeUp();
-                } else if (userRole !== 'host' && currentState.status === 'asking') {
-                    const mode = currentState.mode;
-                    const list = liveQuizBank[mode] || [];
-                    const item = list[currentState.questionIndex];
-                    const answerText = item
-                        ? (mode === 'tahap1' ? (item.answer ? "BETUL" : "TIDAK") : item.answer)
-                        : "";
-                    const extraNote = (item && mode === 'tahap1' && item.note) ? ` — ${item.note}` : '';
-
-                    if (mode === 'tahap1') {
-                        document.getElementById('viewer-t1-active-view').classList.add('hidden');
-                        document.getElementById('viewer-t1-timeout-view').classList.remove('hidden');
-                        document.getElementById('viewer-t1-timeout-view').textContent = "Gagal menjawab pada masa ditetapkan.";
-                    }
-
-                    const fbPanel = document.getElementById('feedback-panel');
-                    if (fbPanel) {
-                        fbPanel.classList.remove('hidden', 'bg-emerald-50', 'border-emerald-500', 'text-emerald-900', 'bg-rose-50', 'border-rose-500', 'text-rose-900');
-                        fbPanel.classList.add('bg-rose-50', 'border-rose-500', 'text-rose-900');
-                        document.getElementById('fb-title').textContent = '⏰ MASA TAMAT!';
-                        document.getElementById('fb-detail').textContent = `Gagal menjawab pada masa ditetapkan.${answerText ? ` Jawapan sebenar: ${answerText}${extraNote}` : ''}`;
-                    }
-                    document.getElementById('viewer-quiz-notice').classList.add('hidden');
-                }
-            } else if (rem > 0) {
-                timeUpAlerted = false;
-            }
-        }
-
-        // Pengendalian automatik apabila masa 30 saat tamat
-        async function hostHandleTimeUp() {
-            if (userRole !== 'host' || currentState.status !== 'asking') return;
-            const mode = currentState.mode;
-            const list = JSON.parse(JSON.stringify(liveQuizBank[mode] || []));
-            const idx = currentState.questionIndex;
-            const item = list[idx];
-
-            if (item) {
-                list[idx].completed = true;
-                try {
-                    await setDoc(bankDocRef, {
-                        ...liveQuizBank,
-                        [mode]: list
-                    });
-                } catch (err) {
-                    console.error("Gagal menandakan soalan selesai selepas masa tamat:", err);
-                }
-            }
-
-            const answerText = item
-                ? (mode === 'tahap1' ? (item.answer ? "BETUL" : "TIDAK") : item.answer)
-                : "";
-            const extraNote = (item && mode === 'tahap1' && item.note) ? ` — ${item.note}` : '';
-
-            await syncStateToCloud({
-                status: 'graded',
-                feedbackType: 'wrong',
-                feedbackTitle: '⏰ MASA TAMAT!',
-                feedbackDetail: `Gagal menjawab pada masa ditetapkan. Jawapan sebenar: ${answerText}${extraNote}`,
+        window.hostPauseTimer = function() {
+            if (!currentState.timerRunning) return;
+            const left = Math.max(0, Math.ceil((currentState.timerEndTime - Date.now()) / 1000));
+            syncStateToCloud({
                 timerRunning: false,
                 timerEndTime: null,
-                timerRemaining: 0
+                timerRemaining: left
             });
+        };
+
+        window.hostResetTimer = function() {
+            timeUpAlerted = false;
+            syncStateToCloud({
+                timerRunning: false,
+                timerEndTime: null,
+                timerRemaining: 30
+            });
+        };
+
+        function updateTimerDisplay() {
+            const barEl = document.getElementById('timer-bar-fill');
+            const textEl = document.getElementById('timer-seconds-text');
+            if (!barEl || !textEl) return;
+
+            let secondsLeft = 30;
+            if (currentState.timerRunning && currentState.timerEndTime) {
+                const msLeft = currentState.timerEndTime - Date.now();
+                secondsLeft = Math.max(0, msLeft / 1000);
+            } else {
+                secondsLeft = currentState.timerRemaining !== undefined ? currentState.timerRemaining : 30;
+            }
+
+            const displaySec = Math.ceil(secondsLeft);
+            const pct = Math.max(0, Math.min(100, (secondsLeft / 30) * 100));
+
+            textEl.textContent = `${displaySec}s`;
+            barEl.style.width = `${pct}%`;
+
+            barEl.classList.remove('bg-emerald-500', 'bg-amber-500', 'bg-rose-600');
+            if (secondsLeft > 15) {
+                barEl.classList.add('bg-emerald-500');
+                textEl.className = "text-base sm:text-lg font-black text-emerald-700 tabular-nums";
+            } else if (secondsLeft > 7) {
+                barEl.classList.add('bg-amber-500');
+                textEl.className = "text-base sm:text-lg font-black text-amber-600 tabular-nums";
+            } else {
+                barEl.classList.add('bg-rose-600');
+                textEl.className = "text-base sm:text-lg font-black text-rose-600 tabular-nums animate-pulse";
+            }
+
+            if (currentState.timerRunning && secondsLeft <= 0 && !timeUpAlerted) {
+                timeUpAlerted = true;
+                playSound('timeup');
+                if (userRole === 'host') {
+                    syncStateToCloud({
+                        timerRunning: false,
+                        timerEndTime: null,
+                        timerRemaining: 0
+                    });
+                }
+            }
         }
 
         // ==========================================
-        // TINDAKAN KAWALAN HOS PROGRAM (MASA NYATA)
+        // LOGIK KAWALAN KUIZ HOS PROGRAM / ADMIN
         // ==========================================
-        window.hostStartQuiz = async function(mode) {
-            if (userRole !== 'host') return;
-            const list = liveQuizBank[mode] || [];
-            const nextUncompletedIdx = list.findIndex(q => !q.completed);
+        // Menyeragamkan nilai jawapan Tahap 1 kepada boolean tulen (elak ralat perbandingan "false" string vs false boolean)
+        function normalizeBooleanAnswer(val) {
+            if (typeof val === 'boolean') return val;
+            if (typeof val === 'string') {
+                const cleaned = val.trim().toLowerCase();
+                if (cleaned === 'true' || cleaned === 'betul' || cleaned === 'ya' || cleaned === '1') return true;
+                if (cleaned === 'false' || cleaned === 'tidak' || cleaned === 'salah' || cleaned === '0') return false;
+            }
+            return Boolean(val);
+        }
 
-            if (nextUncompletedIdx === -1) {
-                await syncStateToCloud({
-                    screen: 'result',
-                    mode: mode,
-                    status: 'finished',
-                    gamePaused: false,
-                    timerRunning: false,
-                    timerEndTime: null,
-                    timerRemaining: 30
-                });
-                showToast("Semua soalan untuk tahap ini telah selesai.");
+        window.hostStartQuiz = function(mode) {
+            const list = liveQuizBank[mode] || [];
+            if (list.length === 0) {
+                showToast("Tiada soalan dalam mod ini. Sila tambah soalan di Tetapan.");
                 return;
             }
-
-            // Aktifkan muzik latar secara automatik apabila Hos menekan MULA / SAMBUNG
-            if (liveQuizBank.bgmUrl && !liveQuizBank.bgmPlaying) {
-                try {
-                    await setDoc(bankDocRef, {
-                        ...liveQuizBank,
-                        bgmPlaying: true
-                    });
-                } catch (err) {
-                    console.error("Gagal mengaktifkan muzik latar:", err);
-                }
-            }
-
-            await syncStateToCloud({
+            timeUpAlerted = false;
+            syncStateToCloud({
                 screen: 'quiz',
                 mode: mode,
-                questionIndex: nextUncompletedIdx,
+                questionIndex: 0,
+                score: 0,
                 status: 'asking',
-                gamePaused: false,
                 feedbackType: 'none',
                 feedbackTitle: '',
                 feedbackDetail: '',
@@ -938,133 +839,91 @@
             });
         };
 
-        window.hostToggleGamePause = async function() {
-            if (userRole !== 'host') return;
-            const willPause = !currentState.gamePaused;
-            if (willPause) {
-                const rem = getRemainingSeconds();
-                if (liveQuizBank.bgmPlaying) {
-                    try {
-                        await setDoc(bankDocRef, {
-                            ...liveQuizBank,
-                            bgmPlaying: false
-                        });
-                    } catch (err) {}
-                }
-                await syncStateToCloud({
-                    gamePaused: true,
-                    timerRunning: false,
-                    timerEndTime: null,
-                    timerRemaining: rem
-                });
-                showToast("Permainan dan lagu latar dihentikan sementara.");
-            } else {
-                const rem = Math.max(1, Number(currentState.timerRemaining || 30));
-                const shouldRunTimer = (currentState.status === 'asking');
-                if (liveQuizBank.bgmUrl && !liveQuizBank.bgmPlaying) {
-                    try {
-                        await setDoc(bankDocRef, {
-                            ...liveQuizBank,
-                            bgmPlaying: true
-                        });
-                    } catch (err) {}
-                }
-                await syncStateToCloud({
-                    gamePaused: false,
-                    timerRunning: shouldRunTimer,
-                    timerEndTime: shouldRunTimer ? (Date.now() + rem * 1000) : null,
-                    timerRemaining: rem
-                });
-                showToast("Permainan dan lagu latar disambung semula!");
-            }
-        };
-
-        window.hostStartTimer = async function() {
-            if (userRole !== 'host') return;
-            const rem = getRemainingSeconds() > 0 ? getRemainingSeconds() : 30;
-            await syncStateToCloud({
-                timerRunning: true,
-                timerEndTime: Date.now() + rem * 1000,
-                timerRemaining: rem
-            });
-        };
-
-        window.hostPauseTimer = async function() {
-            if (userRole !== 'host') return;
-            const rem = getRemainingSeconds();
-            await syncStateToCloud({
-                timerRunning: false,
-                timerEndTime: null,
-                timerRemaining: rem
-            });
-        };
-
-        window.hostResetTimer = async function() {
-            if (userRole !== 'host') return;
-            await syncStateToCloud({
-                timerRunning: false,
-                timerEndTime: null,
-                timerRemaining: 30
-            });
-        };
-
-        window.hostJudgeAnswer = async function(isCorrect) {
-            if (userRole !== 'host') return;
-            const mode = currentState.mode;
-            const list = JSON.parse(JSON.stringify(liveQuizBank[mode] || []));
-            const idx = currentState.questionIndex;
-            const item = list[idx];
-
+        window.hostAnswerT1 = function(userChoice) {
+            if (currentState.status !== 'asking') return;
+            const item = liveQuizBank.tahap1[currentState.questionIndex];
             if (!item) return;
 
-            list[idx].completed = true;
-            try {
-                await setDoc(bankDocRef, {
-                    ...liveQuizBank,
-                    [mode]: list
-                });
-            } catch (err) {
-                console.error("Gagal menandakan soalan selesai:", err);
-            }
+            // Bandingkan jawapan yang dipilih peserta dengan jawapan sebenar soalan
+            const expectedAnswer = normalizeBooleanAnswer(item.answer);
+            const chosenAnswer = normalizeBooleanAnswer(userChoice);
+            const isCorrect = (chosenAnswer === expectedAnswer);
+            const newScore = isCorrect ? currentState.score + 1 : currentState.score;
 
-            const rem = getRemainingSeconds();
-            const answerText = (mode === 'tahap1')
-                ? (item.answer ? "BETUL" : "TIDAK")
-                : item.answer;
-            const extraNote = (mode === 'tahap1' && item.note) ? ` — ${item.note}` : '';
+            const chosenLabel = chosenAnswer ? 'BETUL' : 'TIDAK';
+            const expectedLabel = expectedAnswer ? 'BETUL' : 'TIDAK';
+            const noteSuffix = item.note ? ` — ${item.note}` : '';
 
-            await syncStateToCloud({
+            syncStateToCloud({
+                score: newScore,
                 status: 'graded',
-                feedbackType: isCorrect ? 'correct' : 'wrong',
-                feedbackTitle: isCorrect ? '🎉 BETUL!' : '❌ SALAH!',
-                feedbackDetail: `Jawapan sebenar: ${answerText}${extraNote}`,
                 timerRunning: false,
                 timerEndTime: null,
-                timerRemaining: rem
+                feedbackType: isCorrect ? 'correct' : 'wrong',
+                feedbackTitle: isCorrect
+                    ? '🎉 JAWAPAN PESERTA TEPAT! (+1 Markah)'
+                    : '❌ JAWAPAN PESERTA KURANG TEPAT! (0 Markah)',
+                feedbackDetail: `Pilihan peserta: ${chosenLabel} • Jawapan sebenar: ${expectedLabel}${noteSuffix}`
             });
         };
 
-        window.hostNextQuestion = async function() {
-            if (userRole !== 'host') return;
-            const mode = currentState.mode;
-            const list = liveQuizBank[mode] || [];
-            const nextIdx = list.findIndex(q => !q.completed);
+        window.hostCheckT2Input = function() {
+            if (currentState.status !== 'asking') return;
+            const inputEl = document.getElementById('input-t2-answer');
+            const val = inputEl.value.trim().toLowerCase();
+            if (!val) {
+                showToast("Sila taip jawapan peserta atau tekan 'Papar Jawapan Sebenar'.");
+                return;
+            }
+            const item = liveQuizBank.tahap2[currentState.questionIndex];
+            const kws = (item.keywords && item.keywords.length > 0) ? item.keywords : [item.answer.toLowerCase()];
+            const isCorrect = kws.some(kw => val.includes(kw.toLowerCase()));
+            const newScore = isCorrect ? currentState.score + 1 : currentState.score;
 
-            if (nextIdx === -1) {
-                await syncStateToCloud({
-                    screen: 'result',
-                    status: 'finished',
-                    gamePaused: false,
-                    timerRunning: false,
-                    timerEndTime: null,
-                    timerRemaining: 30
-                });
-            } else {
-                await syncStateToCloud({
-                    screen: 'quiz',
+            syncStateToCloud({
+                score: newScore,
+                status: 'graded',
+                timerRunning: false,
+                timerEndTime: null,
+                feedbackType: isCorrect ? 'correct' : 'wrong',
+                feedbackTitle: isCorrect ? '🎉 Betul! Jawapan diterima.' : '😅 Jawapan kurang tepat.',
+                feedbackDetail: `Jawapan penuh: ${item.answer}`
+            });
+        };
+
+        window.hostRevealT2 = function() {
+            if (currentState.status !== 'asking') return;
+            const item = liveQuizBank.tahap2[currentState.questionIndex];
+            syncStateToCloud({
+                status: 'revealed',
+                timerRunning: false,
+                timerEndTime: null,
+                feedbackType: 'info',
+                feedbackTitle: '💡 Jawapan Sebenar:',
+                feedbackDetail: item.answer
+            });
+        };
+
+        window.hostManualScore = function(isCorrect) {
+            if (currentState.status !== 'revealed') return;
+            const newScore = isCorrect ? currentState.score + 1 : currentState.score;
+            syncStateToCloud({
+                score: newScore,
+                status: 'graded',
+                feedbackType: isCorrect ? 'correct' : 'wrong',
+                feedbackTitle: isCorrect ? '🎉 Peserta Menjawab Betul! (+1 Markah)' : '😅 Jawapan Kurang Tepat (0 Markah)',
+                feedbackDetail: currentState.feedbackDetail
+            });
+        };
+
+        window.hostNextQuestion = function() {
+            const list = liveQuizBank[currentState.mode] || [];
+            const nextIdx = currentState.questionIndex + 1;
+            if (nextIdx < list.length) {
+                timeUpAlerted = false;
+                syncStateToCloud({
                     questionIndex: nextIdx,
                     status: 'asking',
-                    gamePaused: false,
                     feedbackType: 'none',
                     feedbackTitle: '',
                     feedbackDetail: '',
@@ -1072,66 +931,56 @@
                     timerEndTime: Date.now() + 30000,
                     timerRemaining: 30
                 });
-            }
-        };
-
-        window.hostResetToMenu = async function() {
-            if (userRole !== 'host') return;
-            if (liveQuizBank.bgmPlaying) {
-                try {
-                    await setDoc(bankDocRef, {
-                        ...liveQuizBank,
-                        bgmPlaying: false
-                    });
-                } catch (err) {}
-            }
-            await syncStateToCloud({
-                screen: 'menu',
-                status: 'asking',
-                gamePaused: false,
-                feedbackType: 'none',
-                feedbackTitle: '',
-                feedbackDetail: '',
-                timerRunning: false,
-                timerEndTime: null,
-                timerRemaining: 30
-            });
-            showToast("Keluar kategori kuiz. Lagu latar dihentikan.");
-        };
-
-        window.openSettingsToManageQuestions = function() {
-            openSettingsModal();
-            switchSettingsTab('editor');
-            switchEditorMode(currentState.mode || 'tahap1');
-        };
-
-        // ==========================================
-        // LOGIK MUZIK LATAR
-        // ==========================================
-        window.handleToggleBgm = async function() {
-            if (userRole === 'host') {
-                const nextPlaying = !liveQuizBank.bgmPlaying;
-                if (nextPlaying && !liveQuizBank.bgmUrl) {
-                    showToast("Sila masukkan URL lagu latar dalam Tetapan terlebih dahulu.");
-                    return;
-                }
-                try {
-                    const updatedBank = {
-                        ...liveQuizBank,
-                        bgmPlaying: nextPlaying
-                    };
-                    await setDoc(bankDocRef, updatedBank);
-                    showToast(nextPlaying ? "Lagu latar dihidupkan secara global." : "Lagu latar dimatikan secara global.");
-                } catch (err) {
-                    console.error(err);
-                    showToast("Gagal mengemas kini status muzik ke Cloud.");
-                }
             } else {
-                isViewerMuted = !isViewerMuted;
-                syncBgmAudioPlayer();
-                showToast(isViewerMuted ? "Bunyi lagu latar disenyapkan pada peranti ini." : "Bunyi lagu latar dihidupkan pada peranti ini.");
+                syncStateToCloud({
+                    screen: 'result',
+                    status: 'finished',
+                    timerRunning: false,
+                    timerEndTime: null
+                });
             }
         };
+
+        window.hostRestartSameMode = function() {
+            hostStartQuiz(currentState.mode);
+        };
+
+        window.hostResetToMenu = function() {
+            syncStateToCloud({
+                ...defaultRoomState
+            });
+        };
+
+        // ==========================================
+        // LOGIK MUZIK LATAR (IKON SKRIN & TETAPAN)
+        // ==========================================
+        window.toggleLocalAudio = function() {
+            localAudioEnabled = !localAudioEnabled;
+            updateAudioToggleButton();
+            syncBgmAudioPlayer();
+            if (localAudioEnabled) {
+                showToast("Muzik latar dihidupkan pada peranti ini.");
+            } else {
+                showToast("Muzik latar dimatikan pada peranti ini.");
+            }
+        };
+
+        function updateAudioToggleButton() {
+            const icon = document.getElementById('bgm-icon');
+            const label = document.getElementById('bgm-btn-label');
+            const btn = document.getElementById('btn-toggle-bgm');
+            if (localAudioEnabled) {
+                icon.textContent = '🔊';
+                label.textContent = 'Muzik: Hidup';
+                btn.classList.remove('bg-blue-800/80');
+                btn.classList.add('bg-emerald-600');
+            } else {
+                icon.textContent = '🔇';
+                label.textContent = 'Muzik: Mati';
+                btn.classList.remove('bg-emerald-600');
+                btn.classList.add('bg-blue-800/80');
+            }
+        }
 
         window.previewBgmLocal = function() {
             const url = document.getElementById('input-bgm-url').value.trim();
@@ -1165,48 +1014,28 @@
                     bgmPlaying: isPlaying
                 };
                 await setDoc(bankDocRef, updatedBank);
-                showToast(isPlaying ? "Muzik latar diaktifkan pada semua skrin!" : "Muzik latar dimatikan pada semua skrin.");
+                if (isPlaying) {
+                    localAudioEnabled = true;
+                    updateAudioToggleButton();
+                }
+                showToast(isPlaying ? "Muzik latar disimpan & diaktifkan untuk sesi!" : "Muzik latar dinyahaktifkan.");
             } catch (err) {
                 console.error(err);
                 showToast("Gagal menyimpan tetapan muzik ke Firebase.");
             }
         };
 
-        function updateBgmButtonUI(shouldPlay) {
-            const btn = document.getElementById('btn-toggle-bgm');
-            if (!btn) return;
-            if (userRole === 'host') {
-                if (liveQuizBank.bgmPlaying) {
-                    btn.textContent = "🔊";
-                    btn.title = "Hentikan Lagu Latar (Global)";
-                    btn.className = "p-2.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-white font-bold shadow transition";
-                } else {
-                    btn.textContent = "🔇";
-                    btn.title = "Mainkan Lagu Latar (Global)";
-                    btn.className = "p-2.5 rounded-2xl bg-blue-800/80 hover:bg-blue-700 text-blue-200 font-bold shadow transition";
-                }
-            } else {
-                if (!isViewerMuted && shouldPlay) {
-                    btn.textContent = "🔊";
-                    btn.title = "Matikan Bunyi Lagu Latar (Peranti Ini)";
-                    btn.className = "p-2.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-white font-bold shadow transition";
-                } else {
-                    btn.textContent = "🔇";
-                    btn.title = isViewerMuted ? "Hidupkan Bunyi Lagu Latar (Peranti Ini)" : "Lagu Latar Tidak Aktif";
-                    btn.className = "p-2.5 rounded-2xl bg-blue-800/80 hover:bg-blue-700 text-blue-200 font-bold shadow transition";
-                }
-            }
-        }
-
         function syncBgmAudioPlayer() {
             const player = document.getElementById('bgm-player');
-            const isQuizRunning = (currentState.screen === 'quiz' && !currentState.gamePaused);
-            const globalShouldPlay = Boolean(liveQuizBank.bgmUrl && liveQuizBank.bgmPlaying && isQuizRunning);
-            const deviceShouldPlay = (userRole === 'host') ? globalShouldPlay : (globalShouldPlay && !isViewerMuted);
+            const badge = document.getElementById('bgm-live-badge');
 
-            updateBgmButtonUI(globalShouldPlay);
+            if (liveQuizBank.bgmPlaying && liveQuizBank.bgmUrl) {
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
 
-            if (deviceShouldPlay) {
+            if (localAudioEnabled && liveQuizBank.bgmUrl) {
                 if (player.src !== liveQuizBank.bgmUrl) {
                     player.src = liveQuizBank.bgmUrl;
                 }
@@ -1215,25 +1044,12 @@
                     player.play().catch(() => {});
                 }
             } else {
-                if (!player.paused) {
-                    player.pause();
-                }
+                if (!player.paused) player.pause();
             }
         }
 
-        document.addEventListener('pointerdown', () => {
-            const player = document.getElementById('bgm-player');
-            const isQuizRunning = (currentState.screen === 'quiz' && !currentState.gamePaused);
-            const globalShouldPlay = Boolean(liveQuizBank.bgmUrl && liveQuizBank.bgmPlaying && isQuizRunning);
-            const deviceShouldPlay = (userRole === 'host') ? globalShouldPlay : (globalShouldPlay && !isViewerMuted);
-
-            if (deviceShouldPlay && player.paused) {
-                player.play().catch(() => {});
-            }
-        });
-
         // ==========================================
-        // LOGIK MODAL TETAPAN & EDITOR SOALAN
+        // LOGIK MODAL TETAPAN & EDITOR SOALAN FIREBASE
         // ==========================================
         window.openSettingsModal = function() {
             if (userRole !== 'host' || !isHostAuthenticated) return;
@@ -1265,6 +1081,7 @@
                     content.classList.add('hidden');
                 }
             });
+            // Butang simpan soalan di pengaki hanya aktif apabila di tab editor
             const saveQBtn = document.getElementById('btn-save-questions');
             if (tab === 'editor') saveQBtn.classList.remove('hidden');
             else saveQBtn.classList.add('hidden');
@@ -1313,15 +1130,13 @@
                 draftQuizBank.tahap1.push({
                     q: "Soalan baharu Betul atau Tidak...",
                     answer: true,
-                    note: "Penerangan ringkas jawapan...",
-                    completed: false
+                    note: "Penerangan ringkas jawapan..."
                 });
             } else {
                 draftQuizBank.tahap2.push({
                     q: "Soalan baharu terbuka...",
                     answer: "Jawapan Tepat",
-                    keywords: ["jawapan tepat"],
-                    completed: false
+                    keywords: ["jawapan tepat"]
                 });
             }
             renderEditorList();
@@ -1337,23 +1152,11 @@
             renderEditorList();
         };
 
-        window.toggleDraftCompleted = function(index, isChecked) {
-            draftQuizBank[editorActiveMode][index].completed = isChecked;
-            renderEditorList();
-        };
-
-        window.uncheckAllCompletedInEditor = function() {
-            draftQuizBank[editorActiveMode] = draftQuizBank[editorActiveMode].map(item => ({
-                ...item,
-                completed: false
-            }));
-            renderEditorList();
-            showToast("Semua tanda 'Selesai' dinyahaktifkan.");
-        };
-
         window.updateDraftField = function(index, field, value) {
             if (field === 'answer' && editorActiveMode === 'tahap1') {
-                draftQuizBank.tahap1[index].answer = (value === 'true');
+                draftQuizBank.tahap1[index].answer = normalizeBooleanAnswer(value);
+            } else if (field === 'keywords') {
+                draftQuizBank.tahap2[index].keywords = value.split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
             } else {
                 draftQuizBank[editorActiveMode][index][field] = value;
             }
@@ -1365,50 +1168,48 @@
             container.innerHTML = '';
 
             list.forEach((item, idx) => {
-                const isDone = Boolean(item.completed);
                 const card = document.createElement('div');
-                card.className = `border rounded-2xl p-4 space-y-2.5 transition ${isDone ? 'bg-emerald-50/70 border-emerald-300' : 'bg-slate-50 border-slate-200'}`;
-
-                const headerControls = `
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                        <div class="flex items-center gap-2">
-                            <span class="text-xs font-black ${editorActiveMode === 'tahap1' ? 'text-blue-700' : 'text-amber-700'} uppercase">
-                                Soalan #${idx + 1}
-                            </span>
-                            <label class="inline-flex items-center gap-1.5 cursor-pointer px-2.5 py-1 rounded-lg text-xs font-bold border ${isDone ? 'bg-emerald-600 text-white border-emerald-700' : 'bg-white text-slate-600 border-slate-300'}">
-                                <input type="checkbox" ${isDone ? 'checked' : ''} onchange="toggleDraftCompleted(${idx}, this.checked)" class="rounded accent-emerald-600">
-                                <span>${isDone ? '✔ Selesai' : 'Belum Selesai'}</span>
-                            </label>
-                        </div>
-                        <button onclick="removeEditorQuestion(${idx})" class="text-xs font-bold text-rose-600 hover:bg-rose-100 px-2.5 py-1 rounded-lg">🗑️ Buang</button>
-                    </div>
-                `;
+                card.className = "bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-2.5";
 
                 if (editorActiveMode === 'tahap1') {
+                    const isTrueAnswer = normalizeBooleanAnswer(item.answer);
                     card.innerHTML = `
-                        ${headerControls}
-                        <input type="text" value="${escapeHtml(item.q)}" oninput="updateDraftField(${idx}, 'q', this.value)" placeholder="Tulis pernyataan soalan..." class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-medium">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-black text-blue-700 uppercase">Soalan #${idx + 1} (Tahap 1)</span>
+                            <button onclick="removeEditorQuestion(${idx})" class="text-xs font-bold text-rose-600 hover:bg-rose-100 px-2.5 py-1 rounded-lg">🗑️ Buang</button>
+                        </div>
+                        <input type="text" value="${escapeHtml(item.q)}" oninput="updateDraftField(${idx}, 'q', this.value)" placeholder="Tulis pernyataan soalan..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-medium">
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                             <div>
                                 <label class="block text-[11px] font-bold text-slate-500 mb-1">Jawapan Tepat</label>
                                 <select onchange="updateDraftField(${idx}, 'answer', this.value)" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold bg-white">
-                                    <option value="true" ${item.answer === true ? 'selected' : ''}>✔ BETUL</option>
-                                    <option value="false" ${item.answer === false ? 'selected' : ''}>✖ TIDAK</option>
+                                    <option value="true" ${isTrueAnswer === true ? 'selected' : ''}>✔ BETUL</option>
+                                    <option value="false" ${isTrueAnswer === false ? 'selected' : ''}>✖ TIDAK</option>
                                 </select>
                             </div>
                             <div>
                                 <label class="block text-[11px] font-bold text-slate-500 mb-1">Nota Penerangan</label>
-                                <input type="text" value="${escapeHtml(item.note || '')}" oninput="updateDraftField(${idx}, 'note', this.value)" placeholder="Penerangan jawapan..." class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm">
+                                <input type="text" value="${escapeHtml(item.note || '')}" oninput="updateDraftField(${idx}, 'note', this.value)" placeholder="Penerangan jawapan..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
                             </div>
                         </div>
                     `;
                 } else {
+                    const kwString = Array.isArray(item.keywords) ? item.keywords.join(', ') : '';
                     card.innerHTML = `
-                        ${headerControls}
-                        <input type="text" value="${escapeHtml(item.q)}" oninput="updateDraftField(${idx}, 'q', this.value)" placeholder="Tulis soalan terbuka..." class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-medium">
-                        <div>
-                            <label class="block text-[11px] font-bold text-slate-500 mb-1">Jawapan Sebenar (Dipapar terus pada skrin Hos)</label>
-                            <input type="text" value="${escapeHtml(item.answer)}" oninput="updateDraftField(${idx}, 'answer', this.value)" placeholder="Jawapan sebenar..." class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-bold">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-black text-amber-700 uppercase">Soalan #${idx + 1} (Tahap 2)</span>
+                            <button onclick="removeEditorQuestion(${idx})" class="text-xs font-bold text-rose-600 hover:bg-rose-100 px-2.5 py-1 rounded-lg">🗑️ Buang</button>
+                        </div>
+                        <input type="text" value="${escapeHtml(item.q)}" oninput="updateDraftField(${idx}, 'q', this.value)" placeholder="Tulis soalan terbuka..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-medium">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-500 mb-1">Jawapan Penuh</label>
+                                <input type="text" value="${escapeHtml(item.answer)}" oninput="updateDraftField(${idx}, 'answer', this.value)" placeholder="Jawapan sebenar..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-500 mb-1">Kata Kunci Semakan (asingkan koma)</label>
+                                <input type="text" value="${escapeHtml(kwString)}" oninput="updateDraftField(${idx}, 'keywords', this.value)" placeholder="contoh: kuala lumpur, kl" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                            </div>
                         </div>
                     `;
                 }
@@ -1419,9 +1220,13 @@
         window.saveQuestionsToCloud = async function() {
             if (!currentUser) return;
             try {
+                const sanitizedTahap1 = (draftQuizBank.tahap1 || []).map(item => ({
+                    ...item,
+                    answer: normalizeBooleanAnswer(item.answer)
+                }));
                 const payload = {
                     ...liveQuizBank,
-                    tahap1: draftQuizBank.tahap1,
+                    tahap1: sanitizedTahap1,
                     tahap2: draftQuizBank.tahap2
                 };
                 await setDoc(bankDocRef, payload);
@@ -1437,7 +1242,7 @@
             draftQuizBank.tahap1 = JSON.parse(JSON.stringify(defaultQuizBank.tahap1));
             draftQuizBank.tahap2 = JSON.parse(JSON.stringify(defaultQuizBank.tahap2));
             renderEditorList();
-            showToast("Soalan asal dipulihkan ke editor.");
+            showToast("Soalan asal dipulihkan ke editor. Klik 'Simpan Semua Soalan' untuk sahkan.");
         };
 
         function escapeHtml(str) {
@@ -1454,68 +1259,39 @@
         function renderUI() {
             const isHost = (userRole === 'host');
 
+            // Kemas kini tajuk program & dokumen dari Firebase
             const progTitle = liveQuizBank.programTitle || 'Pop Kuiz';
             document.getElementById('main-program-title').textContent = `🏆 ${progTitle}`;
+            const standbyTitleEl = document.getElementById('standby-program-title');
+            if (standbyTitleEl) standbyTitleEl.textContent = progTitle;
             document.title = `${progTitle} (Masa Nyata)`;
 
-            const t1List = liveQuizBank.tahap1 || [];
-            const t2List = liveQuizBank.tahap2 || [];
-            const t1Rem = t1List.filter(q => !q.completed).length;
-            const t2Rem = t2List.filter(q => !q.completed).length;
-            document.getElementById('count-t1-badge').textContent = `Baki: ${t1Rem} / ${t1List.length}`;
-            document.getElementById('count-t2-badge').textContent = `Baki: ${t2Rem} / ${t2List.length}`;
+            // Kemas kini bilangan soalan pada kad menu
+            const t1Count = (liveQuizBank.tahap1 || []).length;
+            const t2Count = (liveQuizBank.tahap2 || []).length;
+            document.getElementById('count-t1-badge').textContent = `${t1Count} Soalan`;
+            document.getElementById('count-t2-badge').textContent = `${t2Count} Soalan`;
 
             document.getElementById('view-menu').classList.add('hidden');
             document.getElementById('view-quiz').classList.add('hidden');
             document.getElementById('view-result').classList.add('hidden');
 
-            const pulseLine = document.getElementById('live-game-pulse-line');
-            if (currentState.screen === 'quiz' && !currentState.gamePaused) {
-                pulseLine.classList.remove('hidden');
-            } else {
-                pulseLine.classList.add('hidden');
-            }
-
             // 1. SKRIN MENU UTAMA
             if (currentState.screen === 'menu') {
                 document.getElementById('view-menu').classList.remove('hidden');
+                const hostMenuPanel = document.getElementById('host-menu-panel');
+                const viewerStandbyPanel = document.getElementById('viewer-standby-panel');
 
-                const btnT1 = document.getElementById('btn-start-t1');
-                const btnT2 = document.getElementById('btn-start-t2');
-                const t1DoneCount = t1List.filter(q => q.completed).length;
-                const t2DoneCount = t2List.filter(q => q.completed).length;
+                document.getElementById('btn-start-t1').disabled = !isHost;
+                document.getElementById('btn-start-t2').disabled = !isHost;
 
-                if (t1List.length > 0 && t1Rem === 0) {
-                    btnT1.innerHTML = "✔ SELESAI (0 Baki)";
-                    btnT1.className = "w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm shadow transition flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed";
-                } else if (t1DoneCount > 0) {
-                    btnT1.innerHTML = "⏩ SAMBUNG";
-                    btnT1.className = "w-full py-3 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-sm shadow transition flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed";
-                } else {
-                    btnT1.innerHTML = "▶ MULA";
-                    btnT1.className = "w-full py-3 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-sm shadow transition flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed";
-                }
-
-                if (t2List.length > 0 && t2Rem === 0) {
-                    btnT2.innerHTML = "✔ SELESAI (0 Baki)";
-                    btnT2.className = "w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm shadow transition flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed";
-                } else if (t2DoneCount > 0) {
-                    btnT2.innerHTML = "⏩ SAMBUNG";
-                    btnT2.className = "w-full py-3 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-extrabold text-sm shadow transition flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed";
-                } else {
-                    btnT2.innerHTML = "▶ MULA";
-                    btnT2.className = "w-full py-3 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-extrabold text-sm shadow transition flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed";
-                }
-
-                btnT1.disabled = !isHost;
-                btnT2.disabled = !isHost;
-
+                // Paparkan pilihan kategori hanya untuk Hos Program / Admin; skrin lalai kekal ringkas
                 if (isHost) {
-                    document.getElementById('viewer-waiting-banner').classList.add('hidden');
-                    document.getElementById('menu-subtext').textContent = "Tekan MULA atau SAMBUNG pada kategori untuk memulakan permainan dan lagu latar.";
+                    hostMenuPanel.classList.remove('hidden');
+                    viewerStandbyPanel.classList.add('hidden');
                 } else {
-                    document.getElementById('viewer-waiting-banner').classList.remove('hidden');
-                    document.getElementById('menu-subtext').textContent = "Paparan Penjawab Soalan sedia diselaraskan secara automatik.";
+                    hostMenuPanel.classList.add('hidden');
+                    viewerStandbyPanel.classList.remove('hidden');
                 }
                 return;
             }
@@ -1524,45 +1300,10 @@
             if (currentState.screen === 'quiz') {
                 document.getElementById('view-quiz').classList.remove('hidden');
 
-                const pauseWrapper = document.getElementById('host-game-pause-wrapper');
-                const pauseBtn = document.getElementById('btn-toggle-game-pause');
-                const pausedBanner = document.getElementById('game-paused-banner');
-                const activeQuizBody = document.getElementById('active-quiz-body');
-                const hostResumeAction = document.getElementById('host-resume-action');
-
-                if (isHost) {
-                    pauseWrapper.classList.remove('hidden');
-                    if (currentState.gamePaused) {
-                        pauseBtn.innerHTML = "▶ Sambung Permainan";
-                        pauseBtn.className = "px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-extrabold shadow-sm transition flex items-center gap-1.5";
-                    } else {
-                        pauseBtn.innerHTML = "⏸ Henti Permainan";
-                        pauseBtn.className = "px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs sm:text-sm font-extrabold shadow-sm transition flex items-center gap-1.5";
-                    }
-                } else {
-                    pauseWrapper.classList.add('hidden');
-                }
-
-                if (currentState.gamePaused) {
-                    pausedBanner.classList.remove('hidden');
-                    activeQuizBody.classList.add('hidden');
-                    if (isHost) {
-                        hostResumeAction.classList.remove('hidden');
-                        document.getElementById('game-paused-subtext').textContent = "Anda telah menghentikan sementara permainan ini. Klik butang di bawah untuk menyambung semula.";
-                    } else {
-                        hostResumeAction.classList.add('hidden');
-                        document.getElementById('game-paused-subtext').textContent = "Sesi kuiz telah dihentikan sementara oleh Hos Program.";
-                    }
-                } else {
-                    pausedBanner.classList.add('hidden');
-                    activeQuizBody.classList.remove('hidden');
-                }
-
                 const modeList = liveQuizBank[currentState.mode] || liveQuizBank.tahap1;
                 const totalQ = modeList.length || 1;
                 const qIndex = Math.min(currentState.questionIndex, totalQ - 1);
                 const item = modeList[qIndex] || { q: "Tiada soalan", answer: true };
-                const remainingCount = modeList.filter(q => !q.completed).length;
 
                 const badgeEl = document.getElementById('badge-active-mode');
                 if (currentState.mode === 'tahap1') {
@@ -1573,7 +1314,8 @@
                     badgeEl.className = "px-3 py-1 rounded-full text-xs font-extrabold uppercase bg-amber-100 text-amber-800";
                 }
 
-                document.getElementById('txt-progress').textContent = `Soalan #${qIndex + 1} • Baki Belum Selesai: ${remainingCount}`;
+                document.getElementById('txt-progress').textContent = `Soalan ${qIndex + 1} / ${totalQ}`;
+                document.getElementById('txt-score').textContent = currentState.score;
                 document.getElementById('txt-question').textContent = `${qIndex + 1}. ${item.q}`;
 
                 updateTimerDisplay();
@@ -1581,90 +1323,106 @@
                 const hostTimerControls = document.getElementById('host-timer-controls');
                 const hostControlsArea = document.getElementById('host-controls-area');
                 const viewerQuizNotice = document.getElementById('viewer-quiz-notice');
-                const viewerT1Container = document.getElementById('viewer-t1-container');
-                const viewerT1ActiveView = document.getElementById('viewer-t1-active-view');
-                const viewerT1TimeoutView = document.getElementById('viewer-t1-timeout-view');
                 const hostFooterNav = document.getElementById('host-footer-nav');
 
                 if (isHost) {
                     hostTimerControls.classList.remove('hidden');
                     hostControlsArea.classList.remove('hidden');
                     viewerQuizNotice.classList.add('hidden');
-                    viewerT1Container.classList.add('hidden');
                     hostFooterNav.classList.remove('hidden');
 
-                    const refAnsEl = document.getElementById('host-reference-answer');
-                    const refNoteEl = document.getElementById('host-reference-note');
                     if (currentState.mode === 'tahap1') {
-                        refAnsEl.textContent = item.answer ? "✔ BETUL" : "✖ SALAH";
-                        refNoteEl.textContent = item.note || "";
-                    } else {
-                        refAnsEl.textContent = item.answer;
-                        refNoteEl.textContent = "";
-                    }
+                        document.getElementById('host-t1-buttons').classList.remove('hidden');
+                        document.getElementById('host-t2-controls').classList.add('hidden');
 
-                    const locked = currentState.status !== 'asking';
-                    document.getElementById('btn-judge-correct').disabled = locked;
-                    document.getElementById('btn-judge-wrong').disabled = locked;
+                        // Papar Panduan Jawapan Sebenar pada Skrin Hos
+                        const expectedAns = normalizeBooleanAnswer(item.answer);
+                        const guideAnsEl = document.getElementById('host-t1-guide-ans');
+                        const guideNoteEl = document.getElementById('host-t1-guide-note');
+                        if (guideAnsEl) {
+                            guideAnsEl.textContent = expectedAns ? '✔ BETUL' : '✖ TIDAK';
+                            guideAnsEl.className = expectedAns
+                                ? 'text-base sm:text-lg font-black text-emerald-700'
+                                : 'text-base sm:text-lg font-black text-rose-700';
+                        }
+                        if (guideNoteEl) {
+                            guideNoteEl.textContent = item.note || 'Tiada nota penerangan tambahan.';
+                        }
+
+                        const locked = currentState.status !== 'asking';
+                        document.getElementById('btn-t1-true').disabled = locked;
+                        document.getElementById('btn-t1-false').disabled = locked;
+                    } else {
+                        document.getElementById('host-t1-buttons').classList.add('hidden');
+                        document.getElementById('host-t2-controls').classList.remove('hidden');
+                        const locked = currentState.status !== 'asking';
+                        const inp = document.getElementById('input-t2-answer');
+                        if (!locked && inp.disabled) inp.value = '';
+                        inp.disabled = locked;
+                        document.getElementById('btn-t2-check').disabled = locked;
+                        document.getElementById('btn-t2-reveal').disabled = locked;
+                    }
 
                     const nextBtn = document.getElementById('btn-next-question');
                     if (currentState.status === 'graded') {
                         nextBtn.classList.remove('hidden');
-                        nextBtn.textContent = (remainingCount > 0) ? "Soalan Seterusnya →" : "Tamatkan Pusingan →";
+                        nextBtn.textContent = (qIndex + 1 === totalQ) ? "Lihat Keputusan Akhir →" : "Soalan Seterusnya →";
                     } else {
                         nextBtn.classList.add('hidden');
                     }
                 } else {
                     hostTimerControls.classList.add('hidden');
                     hostControlsArea.classList.add('hidden');
+                    viewerQuizNotice.classList.remove('hidden');
                     hostFooterNav.classList.add('hidden');
-
-                    if (currentState.mode === 'tahap1') {
-                        viewerT1Container.classList.remove('hidden');
-                        if (currentState.feedbackType === 'wrong' && (currentState.feedbackTitle || '').includes('MASA TAMAT')) {
-                            viewerT1ActiveView.classList.add('hidden');
-                            viewerT1TimeoutView.classList.remove('hidden');
-                            viewerT1TimeoutView.textContent = "Gagal menjawab pada masa ditetapkan.";
-                        } else {
-                            viewerT1ActiveView.classList.remove('hidden');
-                            viewerT1TimeoutView.classList.add('hidden');
-                        }
-                    } else {
-                        viewerT1Container.classList.add('hidden');
-                    }
-
-                    if (currentState.status === 'asking') {
-                        viewerQuizNotice.classList.remove('hidden');
-                    } else {
-                        viewerQuizNotice.classList.add('hidden');
-                    }
                 }
 
-                // Panel Pemakluman Keputusan
+                // Panel Maklum Balas / Jawapan
                 const fbPanel = document.getElementById('feedback-panel');
-                if (currentState.status === 'graded') {
-                    fbPanel.classList.remove('hidden', 'bg-emerald-50', 'border-emerald-500', 'text-emerald-900', 'bg-rose-50', 'border-rose-500', 'text-rose-900');
+                const manualJudge = document.getElementById('host-manual-judge');
+
+                if (currentState.feedbackType !== 'none') {
+                    fbPanel.classList.remove('hidden', 'bg-emerald-50', 'border-emerald-400', 'text-emerald-900', 'bg-rose-50', 'border-rose-400', 'text-rose-900', 'bg-amber-50', 'border-amber-400', 'text-amber-950');
+                    
                     if (currentState.feedbackType === 'correct') {
-                        fbPanel.classList.add('bg-emerald-50', 'border-emerald-500', 'text-emerald-900');
+                        fbPanel.classList.add('bg-emerald-50', 'border-emerald-400', 'text-emerald-900');
+                    } else if (currentState.feedbackType === 'wrong') {
+                        fbPanel.classList.add('bg-rose-50', 'border-rose-400', 'text-rose-900');
                     } else {
-                        fbPanel.classList.add('bg-rose-50', 'border-rose-500', 'text-rose-900');
-                        if ((currentState.feedbackTitle || '').includes('MASA TAMAT')) {
-                            viewerT1ActiveView.classList.add('hidden');
-                            viewerT1TimeoutView.classList.remove('hidden');
-                            viewerT1TimeoutView.textContent = "Gagal menjawab pada masa ditetapkan.";
-                        }
+                        fbPanel.classList.add('bg-amber-50', 'border-amber-400', 'text-amber-950');
                     }
+
                     document.getElementById('fb-title').textContent = currentState.feedbackTitle;
                     document.getElementById('fb-detail').textContent = currentState.feedbackDetail;
+
+                    if (isHost && currentState.status === 'revealed') {
+                        manualJudge.classList.remove('hidden');
+                    } else {
+                        manualJudge.classList.add('hidden');
+                    }
                 } else {
                     fbPanel.classList.add('hidden');
+                    manualJudge.classList.add('hidden');
                 }
                 return;
             }
 
-            // 3. SKRIN TAMAT
+            // 3. SKRIN KEPUTUSAN AKHIR
             if (currentState.screen === 'result') {
                 document.getElementById('view-result').classList.remove('hidden');
+                const totalQ = (liveQuizBank[currentState.mode] || []).length || 10;
+                document.getElementById('txt-final-score').textContent = currentState.score;
+                document.getElementById('txt-total-questions').textContent = `daripada ${totalQ}`;
+
+                const ratio = currentState.score / totalQ;
+                const msgEl = document.getElementById('txt-result-msg');
+                if (ratio >= 0.8) {
+                    msgEl.textContent = "Cemerlang! Pengetahuan sejarah dan isu semasa sangat hebat! 🌟";
+                } else if (ratio >= 0.5) {
+                    msgEl.textContent = "Syabas! Usaha yang bagus, teruskan membaca untuk tingkatkan ilmu. 👏";
+                } else {
+                    msgEl.textContent = "Jangan putus asa! Cuba main semula untuk mengukuhkan ingatan. 💪";
+                }
 
                 if (isHost) {
                     document.getElementById('host-result-actions').classList.remove('hidden');
@@ -1710,34 +1468,31 @@
                     currentState = { ...defaultRoomState };
                 }
 
-                calibrateLocalTimerAnchor(currentState);
-
+                // Pandangan pertama / lalai ialah Penjawab Soalan (viewer)
                 applyRoleUI('viewer');
                 lastSoundTimestamp = currentState.lastUpdated || Date.now();
                 syncBgmAudioPlayer();
 
+                // Pendengar Masa Nyata untuk Sesi Kuiz
                 onSnapshot(roomDocRef, (docSnap) => {
                     if (docSnap.exists()) {
                         const incoming = docSnap.data();
                         const isNewUpdate = incoming.lastUpdated && incoming.lastUpdated > lastSoundTimestamp;
                         currentState = { ...defaultRoomState, ...incoming };
-                        calibrateLocalTimerAnchor(currentState);
-                        syncBgmAudioPlayer();
                         renderUI();
 
                         if (isNewUpdate) {
                             lastSoundTimestamp = incoming.lastUpdated;
                             if (incoming.feedbackType === 'correct') playSound('correct');
-                            else if (incoming.feedbackType === 'wrong') {
-                                if ((incoming.feedbackTitle || '').includes('MASA TAMAT')) playSound('timeup');
-                                else playSound('wrong');
-                            } else if (incoming.feedbackType === 'info') playSound('reveal');
+                            else if (incoming.feedbackType === 'wrong') playSound('wrong');
+                            else if (incoming.feedbackType === 'info') playSound('reveal');
                         }
                     }
                 }, (error) => {
                     console.error("Ralat pendengar sesi:", error);
                 });
 
+                // Pendengar Masa Nyata untuk Bank Soalan, Tajuk Program, Kata Laluan & Muzik Latar
                 onSnapshot(bankDocRef, (bankSnap) => {
                     if (bankSnap.exists()) {
                         liveQuizBank = { ...defaultQuizBank, ...bankSnap.data() };
@@ -1748,8 +1503,10 @@
                     console.error("Ralat pendengar bank soalan:", error);
                 });
 
-                timerInterval = setInterval(updateTimerDisplay, 100);
+                // Selang kemas kini visual bar pemasa mendatar 30 saat
+                timerInterval = setInterval(updateTimerDisplay, 200);
 
+                // Sembunyikan Skrin Loading selepas kesemua data Cloud siap dimuat turun
                 loadingOverlay.classList.add('hidden');
                 appContainer.classList.remove('hidden');
 
